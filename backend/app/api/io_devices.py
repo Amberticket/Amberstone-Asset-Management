@@ -4,12 +4,12 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Asset, AuditEvent, IODevice, IODeviceAssignment
-from ..schemas import IODeviceAssignmentCreate, IODeviceCreate, IODeviceRead
+from ..schemas import IODeviceAssignmentCreate, IODeviceCreate, IODeviceRead, IODeviceUpdate
 from ..security import READ_ROLES, require_roles
 from ..services.asset_ids import next_asset_code
 
@@ -57,12 +57,32 @@ def audit_employee(db: Session, actor: str, action: str, device: IODevice, befor
 @router.get("", response_model=list[IODeviceRead])
 def list_io_devices(
     device_category: str | None = None,
+    device_status: str | None = Query(default=None, alias="status"),
+    search: str | None = None,
+    location: str | None = None,
+    department: str | None = None,
     db: Session = Depends(get_db),
     _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
 ):
     query = select(IODevice)
     if device_category:
         query = query.where(IODevice.device_category == device_category.strip().lower())
+    if device_status:
+        query = query.where(IODevice.status == device_status.strip().lower())
+    if location:
+        query = query.where(IODevice.location.ilike(f"%{location.strip()}%"))
+    if department:
+        query = query.where(IODevice.department.ilike(f"%{department.strip()}%"))
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.where(or_(
+            IODevice.asset_code.ilike(term),
+            IODevice.device_category.ilike(term),
+            IODevice.make.ilike(term),
+            IODevice.model.ilike(term),
+            IODevice.location.ilike(term),
+            IODevice.department.ilike(term),
+        ))
     return list(db.scalars(query.order_by(IODevice.device_category, IODevice.asset_code)).all())
 
 
@@ -80,6 +100,41 @@ def create_io_device(
     )
     db.add(device)
     audit(db, user["email"], "io_device.created", device, after=device_snapshot(device))
+    db.commit()
+    db.refresh(device)
+    return device
+
+
+@router.patch("/{device_id}", response_model=IODeviceRead)
+def update_io_device(
+    device_id: str,
+    payload: IODeviceUpdate,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    device = db.get(IODevice, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail="I/O device not found.")
+    before = device_snapshot(device)
+    changes = payload.model_dump(exclude_unset=True)
+    candidate = {**before, **changes}
+    if device.device_category in ("keyboard", "mouse"):
+        if candidate.get("connection_type") not in ("Wired", "Wireless"):
+            raise HTTPException(status_code=422, detail="Keyboard and Mouse require Type: Wired or Wireless.")
+        if candidate.get("make") is not None or candidate.get("storage_capacity") is not None:
+            raise HTTPException(status_code=422, detail="Keyboard and Mouse only accept Model and Type as device-specific fields.")
+    else:
+        if not candidate.get("make") or not str(candidate["make"]).strip():
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk require Make.")
+        if not candidate.get("storage_capacity") or not str(candidate["storage_capacity"]).strip():
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk require Storage capacity.")
+        if candidate.get("connection_type") is not None:
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk do not use a Wired/Wireless Type field.")
+    for field, value in changes.items():
+        setattr(device, field, value)
+    after = device_snapshot(device)
+    if before != after:
+        audit(db, user["email"], "io_device.updated", device, before=before, after=after)
     db.commit()
     db.refresh(device)
     return device
