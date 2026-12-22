@@ -71,6 +71,11 @@ def excel_import_commit(
         for row in valid_rows:
             source_key = row["source_key"]
             existing = db.scalar(select(Asset).where(Asset.source_key == source_key))
+            if existing is not None and existing.category.strip().lower() != row["category"].strip().lower():
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"Excel category changed for existing Asset ID {existing.asset_code}. Resolve this category change before importing.",
+                )
             if existing is not None and existing.source_fingerprint == row["source_fingerprint"]:
                 unchanged += 1
                 continue
