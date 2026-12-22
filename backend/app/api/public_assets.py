@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from ..config import get_settings
 from ..db import get_db
 from ..security import READ_ROLES, require_roles
-from ..models import Asset
+from ..models import Asset, IODevice
 
 router = APIRouter(tags=["public-qr"])
 
@@ -37,7 +37,11 @@ def public_asset_html(asset: dict[str, str | None]) -> str:
     ]
     if asset["serial_number"] and asset["serial_number"].strip():
         rows.append(("Serial Number", asset["serial_number"]))
-    if asset["specification"] and asset["specification"].strip():
+    if asset.get("connection_type"):
+        rows.append(("Type", asset["connection_type"]))
+    if asset.get("storage_capacity"):
+        rows.append(("Storage", asset["storage_capacity"]))
+    if asset.get("specification") and asset["specification"].strip():
         rows.append(("Technical Specifications", asset["specification"]))
 
     table_rows = "".join(
@@ -76,9 +80,25 @@ def public_asset_page(asset_code: str, db: Session = Depends(get_db)):
         public_asset_query().where(Asset.asset_code == asset_code)
     ).mappings().first()
     if row is None:
-        raise HTTPException(status_code=404, detail="Asset not found.")
+        io_row = db.execute(
+            select(
+                IODevice.asset_code,
+                IODevice.device_category.label("category"),
+                IODevice.make,
+                IODevice.model,
+                IODevice.connection_type,
+                IODevice.storage_capacity,
+            ).where(IODevice.asset_code == asset_code)
+        ).mappings().first()
+        if io_row is None:
+            raise HTTPException(status_code=404, detail="Asset not found.")
+        public_data = dict(io_row)
+        public_data["serial_number"] = None
+        public_data["specification"] = None
+    else:
+        public_data = dict(row)
     return HTMLResponse(
-        public_asset_html(dict(row)),
+        public_asset_html(public_data),
         headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"},
     )
 
@@ -93,6 +113,8 @@ def asset_qr_svg(
     if not settings.public_asset_base_url.strip():
         raise HTTPException(status_code=503, detail="Public asset page URL is not configured.")
     asset_code = db.scalar(select(Asset.asset_code).where(Asset.id == asset_id))
+    if asset_code is None:
+        asset_code = db.scalar(select(IODevice.asset_code).where(IODevice.id == asset_id))
     if asset_code is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
 
