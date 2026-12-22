@@ -181,7 +181,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
       <div className="register-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create Asset"}</button></div>
     </form>}
     <div className="asset-filter-bar">
-      <label>Category<select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}><option value="">All categories</option>{categories.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+      <label>Category<select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}><option value="">All categories</option>{categories.map(item => <option key={item} value={item === "Tablet" ? "Tabs" : item === "Printer" ? "Printers" : item}>{item}</option>)}</select></label>
       <label>Status<select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
     </div>
     <div className="register-search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search Asset ID, serial number, make or model" /></div>
