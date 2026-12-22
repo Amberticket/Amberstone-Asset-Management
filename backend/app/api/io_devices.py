@@ -4,7 +4,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -68,7 +68,7 @@ def list_io_devices(
     if device_category:
         query = query.where(IODevice.device_category == device_category.strip().lower())
     if device_status:
-        query = query.where(IODevice.status == device_status.strip().lower())
+        query = query.where(func.lower(IODevice.status) == device_status.strip().lower())
     if location:
         query = query.where(IODevice.location.ilike(f"%{location.strip()}%"))
     if department:
