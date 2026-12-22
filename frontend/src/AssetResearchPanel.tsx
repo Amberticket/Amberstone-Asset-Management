@@ -13,11 +13,34 @@ const officialPortals:Record<string,string> = {
   canon:"https://in.canon/en/support", epson:"https://www.epson.co.in/Support",
   xerox:"https://www.xerox.com/en-in/support", logitech:"https://support.logi.com",
 };
+
+type SourceSuggestion={title:string;url:string;note:string};
+const exactSources:Array<{test:RegExp;title:string;url:string;note:string}>=[
+ {test:/inspiron 14.?5440/i,title:"Dell Inspiron 14 5440 — Ports and Specifications",url:"https://www.dell.com/support/kbdoc/en-gn/000222516/dell-inspiron-14-5440-usage-and-troubleshooting-guide",note:"Dell technical specifications; verify the exact service-tag configuration."},
+ {test:/inspiron 15 3530/i,title:"Dell Inspiron 15 3530 — Official Product Support",url:"https://www.dell.com/support/product-details/en-us/product/inspiron-15-3530-laptop",note:"Official manuals and model-specific 3D guides; confirm configuration by service tag."},
+ {test:/latitude 5410/i,title:"Dell Latitude 5410 — Setup and Specifications",url:"https://www.dell.com/support/product-details/en-in/product/latitude-14-5410-laptop/resources/manuals",note:"Official setup/specification guide and service manual."},
+ {test:/latitude 3420/i,title:"Dell Latitude 3420 — Setup and Specifications",url:"https://www.dell.com/support/product-details/en-in/product/latitude-14-3420-laptop/resources/manuals",note:"Official setup/specification guide and service manual."},
+ {test:/latitude 5420/i,title:"Dell Latitude 5420 — Setup and Specifications",url:"https://www.dell.com/support/product-details/en-ap/product/latitude-5420-laptop/resources/manuals",note:"Official setup/specification guide; confirm the 11th Gen configuration against service tag."},
+ {test:/latitude 3410/i,title:"Dell Latitude 3410 — Setup and Specifications",url:"https://www.dell.com/support/product-details/en-ed/product/latitude-14-3410-laptop/resources/manuals",note:"Official setup/specification guide and service manual."},
+ {test:/e5450/i,title:"Dell Latitude E5450/5450 — Manuals and Specifications",url:"https://www.dell.com/support/product-details/en-in/product/latitude-e5450-laptop/resources/manuals",note:"Official manual set; distinguish E5450 from newer Latitude 5450."},
+ {test:/latitude 5450/i,title:"Dell Latitude 5450 — Official Product Specifications",url:"https://www.dell.com/en-in/shop/cty/latitude-5450-laptop/spd/latitude-14-5450-laptop",note:"Official product specifications; reconcile the recorded CPU generation to the service tag."},
+ {test:/vostro 3681/i,title:"Dell Vostro 3681 — Setup and Specifications",url:"https://www.dell.com/support/product-details/en-us/product/vostro-3681-desktop/resources/manuals",note:"Official setup/specification and service manuals."},
+ {test:/optiplex 3060/i,title:"Dell OptiPlex 3060 — Technical Specification Sheet",url:"https://i.dell.com/sites/doccontent/shared-content/data-sheets/en/Documents/OptiPlex_3060_Spec_Sheet.pdf",note:"Official Dell spec sheet; several chassis and configuration options exist."},
+ {test:/pro slim essential qvs1260/i,title:"Dell Pro Slim Essential QVS1260 — Official Manuals",url:"https://www.dell.com/support/product-details/en-in/product/dell-pro-qvs1260-slim-desktop/resources/manuals",note:"Official owner manual and re-imaging guide."},
+ {test:/macbook pro a2992/i,title:"Apple MacBook Pro 14-inch M3 Pro/M3 Max — Technical Specifications",url:"https://support.apple.com/en-in/117736",note:"Apple technical specifications; confirm A-number and ordered configuration."},
+ {test:/imac 24/i,title:"Apple iMac 24-inch M3 — Technical Specifications",url:"https://support.apple.com/en-in/117733",note:"Apple M3 iMac specifications."},
+ {test:/thinkpad l14 gen ?2/i,title:"Lenovo ThinkPad L14 Gen 2 — Official Product Support",url:"https://pcsupport.lenovo.com/us/en/products/laptops-and-netbooks/thinkpad-l-series-laptops/thinkpad-l14-gen-2-type-20x5-20x6",note:"Official support, manuals and parts; confirm machine type/model."},
+ {test:/thinkpad t14 gen ?1/i,title:"Lenovo ThinkPad T14 Gen 1 — Official Product Support",url:"https://pcsupport.lenovo.com/in/en/products/laptops-and-netbooks/thinkpad-t-series-laptops/thinkpad-t14-type-20s0-20s1",note:"Official support, manuals and machine-type-specific parts."},
+ {test:/thinkpad l470/i,title:"Lenovo ThinkPad L470 — Official Product Support",url:"https://pcsupport.lenovo.com/in/en/products/laptops-and-netbooks/thinkpad-l-series-laptops/thinkpad-l470",note:"Official manuals and support; confirm type 20J4/20J5."}
+];
+
 const fieldKeys=["processor","memory","storage","graphics","display","operating_system","dimensions","weight","ports","connectivity","camera","battery","power_adapter","warranty","release_year"];
 
 export default function AssetResearchPanel({instance,account,asset}:{instance:IPublicClientApplication;account:AccountInfo;asset:AssetRecord}) {
   const [rows,setRows]=useState<Evidence[]>([]); const [title,setTitle]=useState(""); const [url,setUrl]=useState(""); const [summary,setSummary]=useState(""); const [specs,setSpecs]=useState("{}"); const [loading,setLoading]=useState(false); const [error,setError]=useState(""); const [message,setMessage]=useState("");
   const portal=officialPortals[(asset.make||"").toLowerCase()];
+  const modelText=(asset.model||"")+" "+(asset.name||"");
+  const suggestions=exactSources.filter(item=>item.test.test(modelText));
   async function refresh(){const result=await apiFetch<{evidence:Evidence[]}>(instance,account,"/api/admin/assets/"+asset.id+"/intelligence");setRows(result.evidence);}
   useEffect(()=>{void refresh().catch(e=>setError((e as Error).message));},[asset.id]);
   async function submit(e:React.FormEvent){e.preventDefault();setLoading(true);setError("");setMessage("");try{const parsed=JSON.parse(specs);if(!parsed||Array.isArray(parsed)||typeof parsed!=="object")throw new Error("Specifications must be a JSON object.");await apiFetch(instance,account,"/api/admin/asset-intelligence/evidence",{method:"POST",body:JSON.stringify({asset_id:asset.id,source_title:title,source_url:url,evidence_summary:summary,specifications:parsed})});setTitle("");setUrl("");setSummary("");setSpecs("{}");setMessage("Evidence submitted for Global Admin approval.");await refresh();}catch(e){setError((e as Error).message);}finally{setLoading(false);}}
@@ -25,6 +48,7 @@ export default function AssetResearchPanel({instance,account,asset}:{instance:IP
   return <div className="intelligence-workspace">
     <div className="intelligence-asset"><div><span>EXACT ASSET MATCH</span><strong>{asset.asset_code}</strong></div><div><span>MAKE / MODEL</span><b>{asset.make||"Missing"} · {asset.model||"Missing"}</b></div>{portal&&<a href={portal} target="_blank" rel="noreferrer">Open official {asset.make} support portal <ExternalLink size={13}/></a>}</div>
     <div className="intelligence-safety"><ShieldCheck size={17}/><span>Only manufacturer-owned domains are accepted. Submitted specifications remain pending until Global Admin approval; approval does not overwrite original Excel/source fields.</span></div>
+    {suggestions.length>0&&<div className="manufacturer-source-suggestions"><h3>Official documentation matches for this model</h3>{suggestions.map(item=><article key={item.url}><div><b>{item.title}</b><p>{item.note}</p><a href={item.url} target="_blank" rel="noreferrer">Open official document <ExternalLink size={11}/></a></div><button type="button" onClick={()=>{setTitle(item.title);setUrl(item.url);}}>Use source</button></article>)}</div>}
     <form className="intelligence-form" onSubmit={submit}>
       <h3><FileText size={16}/> Add manufacturer documentation</h3>
       <label>Document title<input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Official product specification / service manual" required/></label>
