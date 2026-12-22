@@ -140,3 +140,25 @@ def test_io_device_asset_id_prefixes_are_independent():
         assert next_asset_code(db, "pendrive") == "PEN-0001"
         assert next_asset_code(db, "harddisk") == "HDD-0001"
         db.commit()
+
+
+def test_public_io_device_page_fields_are_static_only():
+    from app.api.public_assets import public_asset_html
+
+    page = public_asset_html({
+        "asset_code": "KBD-0001",
+        "category": "Keyboard",
+        "make": None,
+        "model": "KB216",
+        "serial_number": None,
+        "connection_type": "Wired",
+        "storage_capacity": None,
+        "specification": None,
+    })
+    assert "KBD-0001" in page
+    assert "Keyboard" in page
+    assert "KB216" in page
+    assert "Wired" in page
+    assert "Serial Number" not in page
+    assert "Status" not in page
+    assert "Assigned" not in page
