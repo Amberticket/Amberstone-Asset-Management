@@ -1,0 +1,188 @@
+from datetime import datetime, timezone
+from json import dumps
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..models import Asset, AssetMovement, AuditEvent, Repair
+from ..schemas import AssetMovementCreate, AssetMovementRead, RepairCreate, RepairRead, RepairUpdate
+from ..security import READ_ROLES, require_roles
+
+router = APIRouter(tags=["asset lifecycle"])
+
+
+def now_utc():
+    return datetime.now(timezone.utc)
+
+
+def write_audit(db: Session, actor: str, action: str, entity_type: str, entity_id: str, before=None, after=None):
+    db.add(AuditEvent(
+        id=str(uuid4()),
+        actor_email=actor,
+        action=action,
+        entity_type=entity_type,
+        entity_id=entity_id,
+        before_json=dumps(before, default=str) if before is not None else None,
+        after_json=dumps(after, default=str) if after is not None else None,
+    ))
+
+
+@router.get("/api/asset-movements", response_model=list[AssetMovementRead])
+def list_movements(
+    asset_id: str | None = None,
+    limit: int = Query(default=200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+):
+    query = select(AssetMovement)
+    if asset_id:
+        query = query.where(AssetMovement.asset_id == asset_id)
+    return list(db.scalars(query.order_by(AssetMovement.moved_at.desc()).limit(limit)).all())
+
+
+@router.post("/api/assets/{asset_id}/movements", response_model=AssetMovementRead, status_code=status.HTTP_201_CREATED)
+def create_movement(
+    asset_id: str,
+    payload: AssetMovementCreate,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    previous = asset.location
+    movement = AssetMovement(
+        id=str(uuid4()),
+        asset_id=asset_id,
+        from_location=previous,
+        to_location=payload.to_location.strip(),
+        moved_by=user["email"],
+        reason=payload.reason,
+    )
+    asset.location = payload.to_location.strip()
+    db.add(movement)
+    write_audit(db, user["email"], "asset.location_changed", "asset", asset_id,
+                {"location": previous}, {"location": asset.location})
+    db.commit()
+    db.refresh(movement)
+    return movement
+
+
+@router.get("/api/repairs", response_model=list[RepairRead])
+def list_repairs(
+    repair_status: str | None = Query(default=None, alias="status"),
+    asset_id: str | None = None,
+    limit: int = Query(default=200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+):
+    query = select(Repair)
+    if repair_status:
+        query = query.where(Repair.status == repair_status)
+    if asset_id:
+        query = query.where(Repair.asset_id == asset_id)
+    return list(db.scalars(query.order_by(Repair.opened_at.desc()).limit(limit)).all())
+
+
+@router.post("/api/assets/{asset_id}/repairs", response_model=RepairRead, status_code=status.HTTP_201_CREATED)
+def create_repair(
+    asset_id: str,
+    payload: RepairCreate,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    repair = Repair(
+        id=str(uuid4()),
+        asset_id=asset_id,
+        issue_description=payload.issue_description,
+        vendor_name=payload.vendor_name,
+        estimated_cost=payload.estimated_cost,
+        notes=payload.notes,
+        created_by=user["email"],
+        status="open",
+    )
+    asset.status = "repair"
+    db.add(repair)
+    write_audit(db, user["email"], "asset.repair_opened", "repair", repair.id,
+                None, {"asset_id": asset_id, "status": "open"})
+    db.commit()
+    db.refresh(repair)
+    return repair
+
+
+@router.patch("/api/repairs/{repair_id}", response_model=RepairRead)
+def update_repair(
+    repair_id: str,
+    payload: RepairUpdate,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    repair = db.get(Repair, repair_id)
+    if repair is None:
+        raise HTTPException(status_code=404, detail="Repair record not found.")
+    before = {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes}
+    values = payload.model_dump(exclude_unset=True)
+    for field, value in values.items():
+        setattr(repair, field, value)
+    if repair.status in ("completed", "cancelled"):
+        repair.closed_at = now_utc()
+        asset = db.get(Asset, repair.asset_id)
+        if asset and asset.status.lower() == "repair":
+            asset.status = "stock"
+    write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before,
+                {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes})
+    db.commit()
+    db.refresh(repair)
+    return repair
+
+
+@router.get("/api/lifecycle/warranty")
+def warranty_records(
+    limit: int = Query(default=500, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+):
+    assets = db.scalars(
+        select(Asset)
+        .where(Asset.purchase_date.is_not(None) | Asset.warranty_expiry.is_not(None))
+        .order_by(Asset.warranty_expiry.asc().nullslast())
+        .limit(limit)
+    ).all()
+    return [{
+        "id": asset.id,
+        "asset_code": asset.asset_code,
+        "category": asset.category,
+        "make": asset.make,
+        "model": asset.model,
+        "serial_number": asset.serial_number,
+        "purchase_date": asset.purchase_date,
+        "warranty_expiry": asset.warranty_expiry,
+        "vendor_name": asset.vendor_name,
+    } for asset in assets]
+
+
+@router.get("/api/audit-events")
+def audit_events(
+    entity_id: str | None = None,
+    limit: int = Query(default=200, ge=1, le=500),
+    db: Session = Depends(get_db),
+    _user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    query = select(AuditEvent)
+    if entity_id:
+        query = query.where(AuditEvent.entity_id == entity_id)
+    events = db.scalars(query.order_by(AuditEvent.created_at.desc()).limit(limit)).all()
+    return [{
+        "id": event.id,
+        "actor_email": event.actor_email,
+        "action": event.action,
+        "entity_type": event.entity_type,
+        "entity_id": event.entity_id,
+        "created_at": event.created_at,
+    } for event in events]
