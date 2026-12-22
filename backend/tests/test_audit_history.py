@@ -15,7 +15,7 @@ from app.api.lifecycle import audit_events
 from app.security import READ_ROLES
 
 
-def test_history_returns_before_after_snapshots_for_read_only_roles():
+def test_history_returns_before_after_snapshots_for_administrator():
     engine = create_engine("sqlite:///:memory:")
     Base.metadata.create_all(engine)
     with Session(engine) as db:
@@ -41,7 +41,7 @@ def test_history_returns_before_after_snapshots_for_read_only_roles():
             limit=200,
             offset=0,
             db=db,
-            _user={"role": "hr_read_only"},
+            _user={"role": "admin"},
         )
 
         assert len(result) == 1
@@ -51,7 +51,5 @@ def test_history_returns_before_after_snapshots_for_read_only_roles():
         assert result[0]["after"]["asset_code"] == "LAP-0001"
 
 
-def test_history_read_access_includes_hr_and_gm_but_not_write_roles():
-    assert "hr_read_only" in READ_ROLES
-    assert "gm_read_only" in READ_ROLES
-    assert READ_ROLES == ("global_admin", "hr_read_only", "gm_read_only")
+def test_asset_portal_initial_access_is_administrator_only():
+    assert READ_ROLES == ("admin",)
