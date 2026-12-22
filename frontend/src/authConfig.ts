@@ -25,5 +25,5 @@ export const msalConfig: Configuration = {
 };
 
 export const loginRequest = {
-  scopes: ["openid", "profile", "email", import.meta.env.VITE_ENTRA_API_SCOPE ?? ""].filter(Boolean),
+  scopes: [import.meta.env.VITE_ENTRA_API_SCOPE ?? ""].filter(Boolean),
 };
