@@ -2,13 +2,15 @@ from html import escape
 from io import BytesIO
 
 import qrcode
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from qrcode.image.svg import SvgPathImage
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from ..config import get_settings
 from ..db import get_db
+from ..security import READ_ROLES, require_roles
 from ..models import Asset
 
 router = APIRouter(tags=["public-qr"])
@@ -69,36 +71,30 @@ footer{{padding:15px 28px;color:#8a8f98;font-size:10px;border-top:1px solid #eee
 
 
 @router.get("/a/{asset_code}", response_class=HTMLResponse)
-def public_asset_page(asset_code: str):
-    db_generator = get_db()
-    db = next(db_generator)
-    try:
-        row = db.execute(
-            public_asset_query().where(Asset.asset_code == asset_code)
-        ).mappings().first()
-        if row is None:
-            raise HTTPException(status_code=404, detail="Asset not found.")
-        return HTMLResponse(
-            public_asset_html(dict(row)),
-            headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"},
-        )
-    finally:
-        db.close()
+def public_asset_page(asset_code: str, db: Session = Depends(get_db)):
+    row = db.execute(
+        public_asset_query().where(Asset.asset_code == asset_code)
+    ).mappings().first()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    return HTMLResponse(
+        public_asset_html(dict(row)),
+        headers={"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/api/assets/{asset_id}/qr.svg")
-def asset_qr_svg(asset_id: str):
+def asset_qr_svg(
+    asset_id: str,
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+    db: Session = Depends(get_db),
+):
     settings = get_settings()
     if not settings.public_asset_base_url.strip():
         raise HTTPException(status_code=503, detail="Public asset page URL is not configured.")
-    db_generator = get_db()
-    db = next(db_generator)
-    try:
-        asset_code = db.scalar(select(Asset.asset_code).where(Asset.id == asset_id))
-        if asset_code is None:
-            raise HTTPException(status_code=404, detail="Asset not found.")
-    finally:
-        db.close()
+    asset_code = db.scalar(select(Asset.asset_code).where(Asset.id == asset_id))
+    if asset_code is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
 
     base_url = settings.public_asset_base_url.rstrip("/")
     public_url = f"{base_url}/a/{asset_code}"
