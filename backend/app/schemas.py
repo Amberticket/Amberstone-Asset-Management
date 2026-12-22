@@ -137,3 +137,8 @@ class AssignmentCreate(BaseModel):
     employee_email: str | None = None
     department: str | None = None
     notes: str | None = None
+
+
+class ExcelImportCommit(BaseModel):
+    expected_workbook_sha256: str = Field(min_length=64, max_length=64)
+    expected_asset_rows: int = Field(ge=0)
