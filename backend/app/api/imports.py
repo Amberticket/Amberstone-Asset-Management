@@ -42,7 +42,7 @@ def asset_snapshot(asset: Asset) -> dict:
 
 @router.get("/excel/preview")
 def excel_import_preview(
-    _user: dict[str, str] = Depends(require_roles("global_admin")),
+    _user: dict[str, str] = Depends(require_roles("admin")),
 ):
     try:
         workbook_bytes = fetch_sharepoint_workbook()
@@ -54,7 +54,7 @@ def excel_import_preview(
 @router.get("/excel/reconciliation")
 def excel_reconciliation(
     db: Session = Depends(get_db),
-    _user: dict[str, str] = Depends(require_roles("global_admin")),
+    _user: dict[str, str] = Depends(require_roles("admin")),
 ):
     """Compare SharePoint workbook rows with imported source records without changing either."""
     try:
@@ -134,7 +134,7 @@ def excel_reconciliation(
 def excel_import_commit(
     payload: ExcelImportCommit,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     try:
         workbook_bytes = fetch_sharepoint_workbook()
