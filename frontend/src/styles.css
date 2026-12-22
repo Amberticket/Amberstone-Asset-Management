@@ -151,3 +151,5 @@
 .history-diff .history-empty{display:block;color:#8b93a0}
 @media(max-width:900px){.history-filter-panel{grid-template-columns:repeat(2,minmax(0,1fr))}.history-search{grid-column:span 2}}
 @media(max-width:620px){.history-panel{padding:14px}.history-filter-panel{grid-template-columns:1fr}.history-search{grid-column:auto}.history-filter-actions{grid-column:auto;justify-content:flex-start;flex-wrap:wrap}.history-diff{grid-template-columns:1fr}}
+
+.history-load-more{display:flex;justify-content:center;padding:15px}
