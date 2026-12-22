@@ -129,7 +129,18 @@ def update_repair(
     repair = db.get(Repair, repair_id)
     if repair is None:
         raise HTTPException(status_code=404, detail="Repair record not found.")
-    before = {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes}
+    before = {
+        "asset_id": repair.asset_id,
+        "issue_description": repair.issue_description,
+        "vendor_name": repair.vendor_name,
+        "estimated_cost": repair.estimated_cost,
+        "actual_cost": repair.actual_cost,
+        "status": repair.status,
+        "opened_at": repair.opened_at,
+        "closed_at": repair.closed_at,
+        "created_by": repair.created_by,
+        "notes": repair.notes,
+    }
     values = payload.model_dump(exclude_unset=True)
     for field, value in values.items():
         setattr(repair, field, value)
@@ -147,8 +158,20 @@ def update_repair(
             write_audit(db, user["email"], "asset.status_changed", "asset", asset.id,
                         {"status": previous_asset_status, "asset_code": asset.asset_code},
                         {"status": asset.status, "asset_code": asset.asset_code})
-    write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before,
-                {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes})
+    after = {
+        "asset_id": repair.asset_id,
+        "issue_description": repair.issue_description,
+        "vendor_name": repair.vendor_name,
+        "estimated_cost": repair.estimated_cost,
+        "actual_cost": repair.actual_cost,
+        "status": repair.status,
+        "opened_at": repair.opened_at,
+        "closed_at": repair.closed_at,
+        "created_by": repair.created_by,
+        "notes": repair.notes,
+    }
+    if before != after:
+        write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before, after)
     db.commit()
     db.refresh(repair)
     return repair
