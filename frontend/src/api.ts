@@ -25,7 +25,7 @@ export async function apiFetch<T>(
 export type CurrentUser = {
   display_name: string;
   email: string;
-  role: "global_admin" | "hr_read_only" | "gm_read_only";
+  role: "admin";
 };
 
 export type DashboardSummary = {
