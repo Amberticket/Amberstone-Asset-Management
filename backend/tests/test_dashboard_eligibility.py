@@ -188,3 +188,46 @@ def test_reconciliation_alerts_only_flag_required_missing_serials_and_duplicates
         }
         assert "TAB-0001" not in {item["asset_code"] for item in alerts}
         assert "PRN-0001" not in {item["asset_code"] for item in alerts}
+
+
+def test_sharepoint_excel_preview_maps_authoritative_asset_columns():
+    from io import BytesIO
+    from openpyxl import Workbook
+    from app.services.excel_import import preview_workbook, read_asset_rows
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Sheet1"
+    sheet.append([
+        "Device Type", "Status", "Make", "Model", "Configuration",
+        "Serial Number", "Operating System", "ENCRYPTION", "device name",
+        "User", "User ID", "Site location", "Team/ Designation", "User EMAIL",
+        "Vendor name", "Purchased", "Expires", "Description",
+        "Number of Users assigned to", "1st Assigned", "2nd Assigned", "3rd Assigned",
+    ])
+    sheet.append([
+        "Laptop", "Active", "Dell", "Latitude 5440", "16 GB / 512 GB",
+        None, "Windows 11", "BitLocker", "AMB-LT-01",
+        "Example Employee", "EMP-001", "Head Office", "IT", "employee@example.com",
+        "Vendor", "2025-01-10", "2028-01-10", "Source note", 1, "2025-01-10", None, None,
+    ])
+    sheet.append([
+        "Tablet", "Stock", "Apple", "iPad", "128 GB", None, None, None, "TAB-01",
+        None, None, "Head Office", "IT", None, "Vendor", None, None, None, 0, None, None, None,
+    ])
+    buffer = BytesIO()
+    workbook.save(buffer)
+
+    rows, digest = read_asset_rows(buffer.getvalue())
+    preview = preview_workbook(buffer.getvalue())
+    assert len(digest) == 64
+    assert len(rows) == 2
+    assert rows[0]["category"] == "Laptop"
+    assert rows[0]["operating_system"] == "Windows 11"
+    assert rows[0]["encryption"] == "BitLocker"
+    assert rows[0]["assigned_employee_email"] == "employee@example.com"
+    assert rows[0]["source_key"] == "Sheet1:2"
+    assert "Example Employee" in rows[0]["source_raw_json"]
+    assert preview["asset_rows"] == 2
+    assert preview["missing_required_serial_count"] == 1
+    assert preview["category_counts"] == {"Laptop": 1, "Tablet": 1}
