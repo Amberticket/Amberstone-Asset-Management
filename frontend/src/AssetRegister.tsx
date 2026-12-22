@@ -200,13 +200,13 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     {selectedAsset && <div className="asset-detail-panel">
       <div className="asset-detail-heading"><div><span>ASSET DETAILS</span><h3>{selectedAsset.asset_code}</h3></div><button className="secondary-button" onClick={() => setSelectedAsset(null)}>Close</button></div>
       <div className="asset-detail-grid">
-        <div><span>Asset</span><b>{selectedAsset.name}</b></div><div><span>Category</span><b>{selectedAsset.category}</b></div>
+        <div><span>Asset / Device name</span><b>{selectedAsset.name}</b></div><div><span>Category</span><b>{selectedAsset.category}</b></div>
         <div><span>Make / Model</span><b>{[selectedAsset.make,selectedAsset.model].filter(Boolean).join(" · ") || "—"}</b></div>
-        <div><span>Serial number</span><b>{selectedAsset.serial_number || "—"}</b></div>
+        <div><span>Serial number</span><b>{selectedAsset.serial_number || "—"}</b></div><div><span>Device name</span><b>{selectedAsset.desktop_name || "—"}</b></div>
         <div><span>Status</span><b>{selectedAsset.status}</b></div><div><span>Assigned employee</span><b>{selectedAsset.assigned_employee_name || "Unassigned"}</b></div>
         <div><span>Employee ID</span><b>{selectedAsset.assigned_employee_id || "—"}</b></div><div><span>Employee email</span><b>{selectedAsset.assigned_employee_email || "—"}</b></div>
         <div><span>Department</span><b>{selectedAsset.department || "—"}</b></div><div><span>Location</span><b>{selectedAsset.location || "—"}</b></div>
-        <div><span>Purchase date</span><b>{selectedAsset.purchase_date || "—"}</b></div><div><span>Vendor</span><b>{selectedAsset.vendor_name || "—"}</b></div>
+        <div><span>Operating system</span><b>{selectedAsset.operating_system || "—"}</b></div><div><span>Encryption</span><b>{selectedAsset.encryption || "—"}</b></div><div><span>Configuration</span><b>{selectedAsset.specification || "—"}</b></div><div><span>Purchase date</span><b>{selectedAsset.purchase_date || "—"}</b></div><div><span>Warranty expiry</span><b>{selectedAsset.warranty_expiry || "—"}</b></div><div><span>Vendor</span><b>{selectedAsset.vendor_name || "—"}</b></div>
       </div>
       <button className="secondary-button asset-history-link" onClick={() => void openAssetHistory(selectedAsset)}><History size={14}/> View change history</button>
     </div>}
