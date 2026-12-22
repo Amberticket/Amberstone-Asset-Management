@@ -11,14 +11,10 @@ export async function apiFetch<T>(
 ): Promise<T> {
   if (!API_BASE) throw new Error("API endpoint is not configured.");
   const token = await instance.acquireTokenSilent({ ...loginRequest, account });
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token.accessToken}`,
-      ...init.headers,
-    },
-  });
+  const headers = new Headers(init.headers);
+  headers.set("Authorization", `Bearer ${token.accessToken}`);
+  if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!response.ok) {
     const detail = await response.text();
     throw new Error(detail || `Request failed (${response.status})`);
@@ -30,4 +26,27 @@ export type CurrentUser = {
   display_name: string;
   email: string;
   role: "global_admin" | "hr_read_only" | "gm_read_only";
+};
+
+export type DashboardSummary = {
+  total_assets: number;
+  assigned_assets: number;
+  available_stock: number;
+  under_repair: number;
+  categories: Record<string, number>;
+};
+
+export type AssetRecord = {
+  id: string;
+  asset_code: string;
+  name: string;
+  category: string;
+  make: string | null;
+  model: string | null;
+  serial_number: string | null;
+  status: string;
+  assigned_employee_name: string | null;
+  department: string | null;
+  location: string | null;
+  purchase_date: string | null;
 };
