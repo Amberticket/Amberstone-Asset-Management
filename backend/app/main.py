@@ -63,5 +63,5 @@ async def access_check(user: dict[str, str] = Depends(require_roles(*READ_ROLES)
 
 
 @app.post("/api/admin/access-check")
-async def admin_access_check(user: dict[str, str] = Depends(require_roles("global_admin"))):
+async def admin_access_check(user: dict[str, str] = Depends(require_roles("admin"))):
     return {"access": "write", "role": user["role"]}
