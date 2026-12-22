@@ -1,6 +1,7 @@
 from collections.abc import Generator
 import struct
 from functools import lru_cache
+import logging
 
 from sqlalchemy import create_engine as sqlalchemy_create_engine, event, text
 from sqlalchemy.engine import make_url
@@ -10,6 +11,8 @@ from sqlalchemy.pool import Pool
 from azure.identity import DefaultAzureCredential
 
 from .config import get_settings
+
+logger = logging.getLogger(__name__)
 
 
 class Base(DeclarativeBase):
@@ -91,4 +94,5 @@ def database_ready() -> bool:
             connection.execute(text("SELECT 1"))
         return True
     except Exception:
+        logger.exception("Azure SQL readiness probe failed")
         return False
