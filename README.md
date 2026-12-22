@@ -76,21 +76,13 @@ Backend migrations are managed with Alembic from the backend directory. The Shar
 - Manufacturer source links are opened from the official support portals for the asset make. Research must match the exact model/SKU; family-level similarity is not sufficient.
 
 ## Exact-model 3D assets
-- Only .glb and .gltf model files are accepted.
-- A 3D file is accepted only from the manufacturer's official domain or the configured ASSET_MODEL_STORAGE_HOST.
-- A model is visible to read-only users only after Global Admin approval and an exact make/model match.
-- The 3D viewer does not use generic stand-in models. ASSET_MODEL_STORAGE_HOST should point to the approved private asset-model storage host. Do not use public file-sharing links or unknown CDNs.
+- The 3D viewer is intentionally deferred until Amberstone obtains exact-model GLB/GLTF files.
+- Global Admin can register an obtained model file and its manufacturer/authorized source for verification.
+- The actual viewer will be implemented only after the matching model files are obtained and approved. No generic or substitute models will be used.
+- If model files are stored outside the manufacturer's official domain, ASSET_MODEL_STORAGE_HOST must point to the approved private asset-model storage host.
 
-## Power BI secure embedding
-- Reports & Power BI retains the live in-app asset charts and now supports an optional secure Power BI report embed.
-- Configure POWERBI_WORKSPACE_ID and POWERBI_REPORT_ID on the Asset Portal API App Service.
-- Configure AZURE_MANAGED_IDENTITY_CLIENT_ID only when using a user-assigned managed identity; leave blank for the system-assigned identity.
-- Enable the App Service managed identity in the Power BI tenant's service-principal/managed-identity API access policy and add it to the approved workspace with permission to view the report and generate embed tokens.
-- Power BI capacity/licensing and tenant settings must support app-owns-data embedding. The API obtains a short-lived view-only embed token; no Power BI credentials or client secrets are placed in frontend code.
-- If workspace/report IDs or managed identity permissions are absent, the embed displays a clear not-configured state while live portal charts continue to work.
-
-
-## 3D viewer readiness gate
-- The 3D viewer is intentionally not shipped yet.
-- The Global Admin can register an obtained exact-model GLB/GLTF file and its manufacturer/authorized source for verification.
-- The actual viewer will be implemented only after the matching model files are obtained and approved. No generic or substitute models are displayed.
+## Reports
+- The Reports workspace uses the live Asset Register API and does not require a Power BI connection.
+- It includes asset category and status summaries, department and location allocation, a data-quality indicator, searchable/filterable asset details and CSV export.
+- Reports are read-only for Global Admin, HR and GM roles. Data is loaded using API pagination so the report is not limited to the first 500 records.
+- Power BI embedding is deferred until Amberstone provides the approved workspace/report and required tenant access configuration.
