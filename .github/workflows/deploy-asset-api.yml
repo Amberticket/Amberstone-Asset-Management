@@ -46,7 +46,7 @@ jobs:
         run: |
           set -euo pipefail
           az acr config authentication-as-arm update \
-            --name "$AZURE_ACR_NAME" \
+            -r "$AZURE_ACR_NAME" \
             --status enabled
           az webapp config set \
             --resource-group "$AZURE_RESOURCE_GROUP" \
