@@ -31,6 +31,7 @@ MANUFACTURER_DOMAINS = {
     "epson": ("epson.com", "epson.co.in"),
     "xerox": ("xerox.com",),
     "logitech": ("logitech.com",),
+    "gigabyte": ("gigabyte.com",),
 }
 SPEC_FIELDS = {
     "processor", "memory", "storage", "graphics", "display", "operating_system",
@@ -39,13 +40,16 @@ SPEC_FIELDS = {
 }
 
 
-def official_domain(make: str, url: str) -> str:
+def official_domain(make: str, url: str, model: str | None = None) -> str:
     parsed = urlparse(url)
     host = (parsed.hostname or "").lower().rstrip(".")
     if parsed.scheme != "https" or not host:
         raise HTTPException(status_code=422, detail="Source links must use HTTPS.")
     normalized_make = make.strip().lower().replace("-", " ")
     allowed = next((domains for name, domains in MANUFACTURER_DOMAINS.items() if name in normalized_make), None)
+    # Component-maker documentation is allowed only for the identified board model.
+    if "dell" in normalized_make and model and "b560m ds3h ac" in model.lower() and host.endswith(".gigabyte.com"):
+        allowed = ("gigabyte.com",)
     if not allowed or not any(host == domain or host.endswith("." + domain) for domain in allowed):
         raise HTTPException(status_code=422, detail=f"{host or 'This host'} is not an approved official domain for {make}.")
     return host
@@ -110,7 +114,7 @@ def submit_asset_evidence(
         raise HTTPException(status_code=404, detail="Asset not found.")
     if not asset.make or not asset.model:
         raise HTTPException(status_code=409, detail="Asset must have a recorded make and model before research.")
-    host = official_domain(asset.make, str(payload.source_url))
+    host = official_domain(asset.make, str(payload.source_url), asset.model)
     if any(key not in SPEC_FIELDS for key in payload.specifications):
         raise HTTPException(status_code=422, detail="Unsupported technical specification field.")
     specs = {key: value.strip() for key, value in payload.specifications.items() if value and value.strip()}
@@ -220,7 +224,7 @@ def submit_3d_model(
     file_host = (urlparse(file_url).hostname or "").lower().rstrip(".")
     approved_storage_host = get_settings().asset_model_storage_host.lower().strip().rstrip(".")
     try:
-        official_domain(asset.make, file_url)
+        official_domain(asset.make, file_url, asset.model)
         file_host_allowed = True
     except HTTPException:
         file_host_allowed = bool(approved_storage_host and (file_host == approved_storage_host or file_host.endswith("." + approved_storage_host)))
