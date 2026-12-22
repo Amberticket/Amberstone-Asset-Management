@@ -50,3 +50,41 @@ export type AssetRecord = {
   location: string | null;
   purchase_date: string | null;
 };
+
+
+export type IODeviceRecord = {
+  id: string;
+  asset_code: string;
+  device_category: "keyboard" | "mouse" | "pendrive" | "harddisk";
+  make: string | null;
+  model: string;
+  connection_type: "Wired" | "Wireless" | null;
+  storage_capacity: string | null;
+  status: string;
+  location: string | null;
+  department: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function openPrintPage(
+  instance: IPublicClientApplication,
+  account: AccountInfo,
+  path: string,
+): Promise<void> {
+  const printWindow = window.open("about:blank", "_blank");
+  if (!printWindow) throw new Error("Allow pop-ups to print this form.");
+  try {
+    const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+    const response = await fetch(`${API_BASE}${path}`, {
+      headers: { Authorization: `Bearer ${token.accessToken}` },
+    });
+    if (!response.ok) throw new Error((await response.text()) || `Request failed (${response.status})`);
+    printWindow.document.open();
+    printWindow.document.write(await response.text());
+    printWindow.document.close();
+  } catch (error) {
+    printWindow.close();
+    throw error;
+  }
+}
