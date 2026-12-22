@@ -14,6 +14,8 @@ class AssetCreate(BaseModel):
     model: str | None = None
     serial_number: str | None = None
     desktop_name: str | None = None
+    operating_system: str | None = None
+    encryption: str | None = None
     specification: str | None = None
     status: str = "stock"
     purchase_date: date | None = None
@@ -56,6 +58,8 @@ class AssetRead(BaseModel):
     model: str | None
     serial_number: str | None
     desktop_name: str | None
+    operating_system: str | None
+    encryption: str | None
     specification: str | None
     status: str
     purchase_date: date | None
