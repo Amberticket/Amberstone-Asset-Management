@@ -4,7 +4,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class AssetCreate(BaseModel):
-    asset_code: str = Field(min_length=1, max_length=100)
+    asset_code: str | None = None
     name: str = Field(min_length=1, max_length=240)
     category: str = Field(min_length=1, max_length=80)
     sub_category: str | None = None
