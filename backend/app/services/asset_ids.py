@@ -14,6 +14,10 @@ CATEGORY_PREFIXES = {
     "printer/scanner": "PRN",
     "scanner": "PRN",
     "phone": "PHN",
+    "keyboard": "KBD",
+    "mouse": "MOU",
+    "pendrive": "PEN",
+    "harddisk": "HDD",
 }
 
 
