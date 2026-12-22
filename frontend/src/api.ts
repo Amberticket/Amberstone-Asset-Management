@@ -44,6 +44,8 @@ export type AssetRecord = {
   make: string | null;
   model: string | null;
   serial_number: string | null;
+  operating_system?: string | null;
+  encryption?: string | null;
   status: string;
   assigned_employee_name: string | null;
   department: string | null;
