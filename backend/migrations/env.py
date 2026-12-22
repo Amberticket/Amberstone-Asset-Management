@@ -2,9 +2,9 @@ from logging.config import fileConfig
 import os
 
 from alembic import context
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import pool
 
-from app.db import Base
+from app.db import Base, build_engine
 from app import models  # noqa: F401 - register all SQLAlchemy models
 
 config = context.config
@@ -34,14 +34,10 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online() -> None:
-    section = config.get_section(config.config_ini_section, {})
-    if not section.get("sqlalchemy.url"):
+    url = os.getenv("DATABASE_URL", "")
+    if not url:
         raise RuntimeError("DATABASE_URL must be set before running migrations.")
-    connectable = engine_from_config(
-        section,
-        prefix="sqlalchemy.",
-        poolclass=pool.NullPool,
-    )
+    connectable = build_engine(url, poolclass=pool.NullPool)
     with connectable.connect() as connection:
         context.configure(
             connection=connection,
