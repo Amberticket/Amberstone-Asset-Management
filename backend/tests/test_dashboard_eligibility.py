@@ -231,3 +231,35 @@ def test_sharepoint_excel_preview_maps_authoritative_asset_columns():
     assert preview["asset_rows"] == 2
     assert preview["missing_required_serial_count"] == 1
     assert preview["category_counts"] == {"Laptop": 1, "Tablet": 1}
+
+
+def test_excel_import_redacts_credentials_and_preserves_legacy_assignment_history():
+    from io import BytesIO
+    from openpyxl import Workbook
+    from app.services.excel_import import REDACTED_VALUE, read_asset_rows
+
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Sheet1"
+    sheet.append([
+        "Device Type", "Status", "Make", "Model", "Serial Number",
+        "Description", "1st Assigned", "2nd Assigned", "3rd Assigned",
+    ])
+    sheet.append([
+        "Laptop", "Active", "Dell", "Latitude", "SN-001",
+        'account login pass: EXAMPLE-SECRET-123; recovery answer: EXAMPLE-ANSWER',
+        "Employee One", "Employee Two", None,
+    ])
+    buffer = BytesIO()
+    workbook.save(buffer)
+
+    rows, _ = read_asset_rows(buffer.getvalue())
+    row = rows[0]
+    raw = row["source_raw_json"]
+    assert "EXAMPLE-SECRET-123" not in raw
+    assert "EXAMPLE-ANSWER" not in raw
+    assert REDACTED_VALUE in raw
+    assert REDACTED_VALUE in row["notes"]
+    assert "Employee One" in row["notes"]
+    assert "Employee Two" in row["notes"]
+    assert "dates not present in source" in row["notes"]
