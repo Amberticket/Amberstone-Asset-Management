@@ -2,7 +2,7 @@ from json import dumps
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -48,7 +48,16 @@ def list_assets(
 ):
     query = select(Asset)
     if category:
-        query = query.where(Asset.category == category)
+        category_key = category.strip().lower()
+        if category_key == "tabs":
+            query = query.where(func.lower(Asset.category).in_(["tablet", "tabs"]))
+        elif category_key == "printers":
+            query = query.where(or_(
+                func.lower(Asset.category).in_(["printer/scanner", "printer", "printers", "scanner"]),
+                func.lower(Asset.sub_category).like("%printer%"),
+            ))
+        else:
+            query = query.where(func.lower(Asset.category) == category_key)
     if asset_status:
         query = query.where(Asset.status == asset_status)
     if search:
