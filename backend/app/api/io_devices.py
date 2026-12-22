@@ -24,11 +24,16 @@ def audit(db: Session, actor: str, action: str, device: IODevice, before: dict |
     import json
 
     db.add(AuditEvent(
-        id=str(uuid4()),
-        actor_email=actor,
-        action=action,
-        entity_type="io_device",
-        entity_id=device.id,
+        id=str(uuid4()), actor_email=actor, action=action, entity_type="io_device", entity_id=device.id,
+        before_json=json.dumps(before, default=str) if before is not None else None,
+        after_json=json.dumps(after, default=str) if after is not None else None,
+    ))
+
+
+def audit_employee(db: Session, actor: str, action: str, device: IODevice, before: dict | None, after: dict | None) -> None:
+    import json
+    db.add(AuditEvent(
+        id=str(uuid4()), actor_email=actor, action=action, entity_type="employee", entity_id=device.id,
         before_json=json.dumps(before, default=str) if before is not None else None,
         after_json=json.dumps(after, default=str) if after is not None else None,
     ))
@@ -122,12 +127,14 @@ def assign_io_device(
     )
     device.status = "assigned"
     db.add(assignment)
-    audit(db, user["email"], "io_device.assigned", device, after={
+    employee_after = {
         "employee_name": payload.employee_name,
         "employee_id": payload.employee_id,
         "employee_email": payload.employee_email,
         "major_asset_id": linked_asset_id,
-    })
+    }
+    audit(db, user["email"], "io_device.assigned", device, after=employee_after)
+    audit_employee(db, user["email"], "employee.io_device_assigned", device, None, employee_after)
     db.commit()
     return {"assignment_id": assignment.id, "asset_id": device.asset_code, "status": "assigned"}
 
@@ -151,11 +158,15 @@ def return_io_device(
     assignment.returned_at = utc_now()
     assignment.returned_by = user["email"]
     device.status = "stock"
-    audit(db, user["email"], "io_device.returned", device, after={
+    employee_before = {
         "assignment_id": assignment.id,
         "employee_name": assignment.employee_name,
+        "employee_id": assignment.employee_id,
+        "employee_email": assignment.employee_email,
         "major_asset_id": assignment.major_asset_id,
-    })
+    }
+    audit(db, user["email"], "io_device.returned", device, after=employee_before)
+    audit_employee(db, user["email"], "employee.io_device_returned", device, employee_before, None)
     db.commit()
     return {"asset_id": device.asset_code, "status": "returned"}
 
