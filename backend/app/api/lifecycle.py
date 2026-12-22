@@ -133,7 +133,12 @@ def update_repair(
     if repair.status in ("completed", "cancelled"):
         repair.closed_at = now_utc()
         asset = db.get(Asset, repair.asset_id)
-        if asset and asset.status.lower() == "repair":
+        other_open_repair = db.scalar(select(Repair.id).where(
+            Repair.asset_id == repair.asset_id,
+            Repair.id != repair.id,
+            Repair.status.in_(("open", "in_progress")),
+        ))
+        if asset and asset.status.lower() == "repair" and other_open_repair is None:
             asset.status = "stock"
     write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before,
                 {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes})
