@@ -87,6 +87,11 @@ def excel_import_commit(
                     if field != "source_key":
                         setattr(existing, field, value)
                 audit_import(db, user["email"], "asset.excel_source_updated", existing, before, asset_snapshot(existing))
+                employee_fields = ("assigned_employee_name", "assigned_employee_id", "assigned_employee_email", "department")
+                employee_before = {key: before.get(key) for key in employee_fields}
+                employee_after = {key: getattr(existing, key) for key in employee_fields}
+                if employee_before != employee_after and any(employee_after.values()):
+                    db.add(AuditEvent(id=str(uuid4()), actor_email=user["email"], action="employee.excel_source_updated", entity_type="employee", entity_id=existing.id, before_json=dumps(employee_before, default=str), after_json=dumps(employee_after, default=str)))
                 updated += 1
             else:
                 asset_code = next_asset_code(db, row["category"])
@@ -97,6 +102,9 @@ def excel_import_commit(
                 )
                 db.add(asset)
                 audit_import(db, user["email"], "asset.excel_source_created", asset, None, asset_snapshot(asset))
+                if any((asset.assigned_employee_name, asset.assigned_employee_id, asset.assigned_employee_email)):
+                    employee_after = {key: getattr(asset, key) for key in ("assigned_employee_name", "assigned_employee_id", "assigned_employee_email", "department")}
+                    db.add(AuditEvent(id=str(uuid4()), actor_email=user["email"], action="employee.excel_source_created", entity_type="employee", entity_id=asset.id, before_json=None, after_json=dumps(employee_after, default=str)))
                 created += 1
 
         import_event_id = str(uuid4())
