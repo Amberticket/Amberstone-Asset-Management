@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { ChevronDown, ChevronRight, History, Pencil, Plus, QrCode, Search } from "lucide-react";
+import { History, Pencil, Plus, QrCode, Search } from "lucide-react";
 import { apiFetch, openQrLabel } from "./api";
 import type { AssetRecord } from "./api";
 
