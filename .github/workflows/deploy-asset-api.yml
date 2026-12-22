@@ -85,6 +85,23 @@ jobs:
           curl --silent --show-error "$BASE/ready" || true
           echo
 
+      - name: Verify database readiness and migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://$AZURE_APP_SERVICE_NAME.azurewebsites.net/ready"
+          for attempt in $(seq 1 36); do
+            RESPONSE="$(curl --silent --show-error "$URL" || true)"
+            echo "Readiness attempt $attempt: $RESPONSE"
+            if echo "$RESPONSE" | grep -q '"status":"ready"' && echo "$RESPONSE" | grep -q '"database":true'; then
+              echo "Database is ready; startup migrations completed."
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Database did not become ready. Check App Service container logs for Alembic or SQL errors."
+          exit 1
+
       - name: Verify API health endpoint
         shell: bash
         run: |
