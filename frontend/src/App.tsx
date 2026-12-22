@@ -14,6 +14,7 @@ import AssetRegister from "./AssetRegister";
 import ReconciliationAlerts from "./ReconciliationAlerts";
 import AssignmentManager from "./AssignmentManager";
 import ExcelImportManager from "./ExcelImportManager";
+import LifecycleWorkspace from "./LifecycleWorkspace";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
 type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "Audit Trail" | "Reconciliation Alerts" | "Excel Import" | "Administration";
@@ -159,7 +160,7 @@ export default function App() {
             <div className="powerbi-chart-grid">
               {["Asset distribution by category","Asset status","Department allocation","Location-wise assets","Purchase history","Brand / manufacturer analysis","Asset age analysis","Assignment analysis","Repair analysis"].map(chart => <div className="powerbi-chart-placeholder" key={chart}><span>POWER BI REPORT</span><h3>{chart}</h3><p>Waiting for the approved Power BI workspace connection.</p></div>)}
             </div>
-          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : <div className="content-placeholder">
+          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Movements" || section === "Repairs & Maintenance" || section === "Lifecycle & Warranty" || section === "Audit Trail") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
