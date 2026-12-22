@@ -1,4 +1,8 @@
 import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 os.environ.setdefault("ENTRA_TENANT_ID", "00000000-0000-0000-0000-000000000001")
 os.environ.setdefault("ENTRA_API_AUDIENCE", "api://asset-management-tests")
