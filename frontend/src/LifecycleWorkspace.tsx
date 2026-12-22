@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { ArrowRightLeft, ClipboardList, Plus, ShieldCheck, Wrench } from "lucide-react";
+import { Plus, ShieldCheck } from "lucide-react";
 import { apiFetch } from "./api";
 import type { AssetRecord } from "./api";
 
