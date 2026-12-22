@@ -48,6 +48,8 @@ export type AssetRecord = {
   encryption?: string | null;
   status: string;
   assigned_employee_name: string | null;
+  assigned_employee_id?: string | null;
+  assigned_employee_email?: string | null;
   department: string | null;
   location: string | null;
   purchase_date: string | null;
