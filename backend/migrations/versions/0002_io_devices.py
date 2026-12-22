@@ -15,7 +15,7 @@ def upgrade() -> None:
     op.create_table(
         "io_devices",
         sa.Column("id", sa.String(length=36), primary_key=True),
-        sa.Column("asset_code", sa.String(length=100), nullable=False, unique=True),
+        sa.Column("asset_code", sa.String(length=100), nullable=False),
         sa.Column("device_category", sa.String(length=32), nullable=False),
         sa.Column("make", sa.String(length=120), nullable=True),
         sa.Column("model", sa.String(length=160), nullable=False),
