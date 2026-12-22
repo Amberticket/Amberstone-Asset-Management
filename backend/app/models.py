@@ -126,7 +126,6 @@ class IODevice(Base):
     __tablename__ = "io_devices"
     __table_args__ = (
         Index("ix_io_devices_category_status", "device_category", "status"),
-        Index("ix_io_devices_linked_asset", "linked_asset_id"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
