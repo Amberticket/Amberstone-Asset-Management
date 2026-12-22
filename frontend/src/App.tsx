@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import {
-  Activity, ArrowDownRight, ArrowUpRight, Boxes, BriefcaseBusiness, Building2,
-  ChartNoAxesCombined, ChevronDown, ClipboardList, Clock3, FileBarChart2,
+  Activity, Boxes, BriefcaseBusiness, Building2,
+  ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
   Laptop, LogOut, Menu, Monitor, PackageCheck, Printer, QrCode, Search,
   Settings, ShieldCheck, Tablet, Wrench, X,
 } from "lucide-react";
-import { apiFetch, CurrentUser } from "./api";
+import { apiFetch } from "./api";
+import type { CurrentUser } from "./api";
 import { loginRequest } from "./authConfig";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
