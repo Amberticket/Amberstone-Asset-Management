@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
+from ..config import get_settings
 from ..models import Asset, Asset3DModel, AssetResearchEvidence, AuditEvent
 from ..security import READ_ROLES, require_roles
 
@@ -215,6 +216,15 @@ def submit_3d_model(
     if not (path.endswith(".glb") or path.endswith(".gltf")):
         raise HTTPException(status_code=422, detail="Only GLB or GLTF model files are accepted.")
     source_host = official_domain(asset.make, str(payload.source_url))
+    file_host = (urlparse(file_url).hostname or "").lower().rstrip(".")
+    approved_storage_host = get_settings().asset_model_storage_host.lower().strip().rstrip(".")
+    try:
+        official_domain(asset.make, file_url)
+        file_host_allowed = True
+    except HTTPException:
+        file_host_allowed = bool(approved_storage_host and (file_host == approved_storage_host or file_host.endswith("." + approved_storage_host)))
+    if not file_host_allowed:
+        raise HTTPException(status_code=422, detail="3D files must be hosted on the exact manufacturer's official domain or the configured approved asset-model storage host.")
     row = Asset3DModel(id=str(uuid4()), asset_id=asset.id, make=asset.make, model=asset.model,
         file_url=file_url, file_format="glb" if path.endswith(".glb") else "gltf",
         source_url=str(payload.source_url), status="pending", submitted_by=user["email"])
