@@ -17,7 +17,7 @@
 - Keyboard: Model, Type (Wired/Wireless).
 - Mouse: Model, Type (Wired/Wireless).
 - Pendrive and Harddisk: Storage, Make, Model.
-- I/O devices have no serial-number requirement; they can be individually assigned, linked to a major Asset ID and employee, and shown on printed Assign, Return and Surrender forms.
+- I/O devices have no serial-number requirement; individual IDs use KBD/MOU/PEN/HDD prefixes. They can be individually assigned, linked to a major Asset ID and employee, and shown on printed Assign, Return and Surrender forms.
 - Track each I/O device's movement and return independently.
 
 ## Stage 4 — QR and public asset page
