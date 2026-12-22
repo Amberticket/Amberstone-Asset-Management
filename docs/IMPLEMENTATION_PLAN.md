@@ -10,7 +10,7 @@
 - Asset categories: Laptop (LAP), Desktop (DESK), Tablet (TAB), Printer (PRN), Phone (PHN).
 - Generate independent, permanent, non-reusable four-digit category sequences.
 - Keep Asset ID separate from manufacturer serial number.
-- Counting eligibility: Laptop/Desktop require a serial number; Tablet/Printer are exempt. Phone counting policy must be explicitly settled before production analytics.
+- Counting eligibility: Laptop, Desktop and Phone require a non-blank serial number; Tablet and Printer are exempt. I/O devices do not enter major-asset totals.
 - Duplicate serial numbers and missing required serial numbers create reconciliation alerts. Preserve source rows and raw values.
 
 ## Stage 3 — I/O devices and lifecycle
