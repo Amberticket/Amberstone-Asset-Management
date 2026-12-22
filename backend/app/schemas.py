@@ -104,6 +104,16 @@ class IODeviceCreate(BaseModel):
         return self
 
 
+class IODeviceUpdate(BaseModel):
+    model: str | None = Field(default=None, min_length=1, max_length=160)
+    connection_type: Literal["Wired", "Wireless"] | None = None
+    storage_capacity: str | None = Field(default=None, max_length=80)
+    make: str | None = Field(default=None, max_length=120)
+    location: str | None = None
+    department: str | None = None
+    notes: str | None = None
+
+
 class IODeviceRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
