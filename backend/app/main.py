@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .api.assets import router as assets_router
 from .api.dashboard import router as dashboard_router
+from .api.io_devices import router as io_devices_router
 from .api.public_assets import router as public_assets_router
 from .config import get_settings
 from .db import database_ready
@@ -21,6 +22,7 @@ app.add_middleware(
 
 app.include_router(assets_router)
 app.include_router(dashboard_router)
+app.include_router(io_devices_router)
 app.include_router(public_assets_router)
 
 
