@@ -13,6 +13,7 @@ from .api.reconciliation import router as reconciliation_router
 from .config import get_settings
 from .db import database_ready
 from .security import READ_ROLES, current_user, require_roles
+from .api.users import router as users_router
 
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
@@ -34,6 +35,7 @@ app.include_router(powerbi_router)
 app.include_router(lifecycle_router)
 app.include_router(public_assets_router)
 app.include_router(reconciliation_router)
+app.include_router(users_router)
 
 
 @app.get("/health")
