@@ -69,3 +69,12 @@
 .excel-commit-bar span{font-size:9px;color:#7b8491}.excel-commit-bar code{color:#92763b}
 .excel-result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}.excel-result h3{font-size:14px}.excel-result p{font-size:10px;color:var(--muted)}
 @media(max-width:720px){.excel-import-panel{padding:14px}.excel-commit-bar{align-items:flex-start;flex-direction:column}}
+
+.dashboard-overview-note{display:flex;align-items:flex-start;gap:14px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:20px;margin-top:24px}
+.dashboard-overview-note h3{font-size:13px;margin:0 0 5px}.dashboard-overview-note p{font-size:10px;line-height:1.6;color:var(--muted);margin:0}
+.powerbi-chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.powerbi-chart-placeholder{min-height:150px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:17px;display:flex;flex-direction:column;justify-content:flex-end}
+.powerbi-chart-placeholder>span{font-size:8px;letter-spacing:.15em;color:#9a8553;font-weight:700}
+.powerbi-chart-placeholder h3{font-size:12px;margin:10px 0 5px}.powerbi-chart-placeholder p{font-size:9px;color:var(--muted);margin:0;line-height:1.5}
+@media(max-width:980px){.powerbi-chart-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.powerbi-chart-grid{grid-template-columns:1fr}.dashboard-overview-note{padding:14px}}
