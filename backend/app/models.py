@@ -120,3 +120,55 @@ class AssetIdSequence(Base):
 
     prefix: Mapped[str] = mapped_column(String(12), primary_key=True)
     last_value: Mapped[int] = mapped_column(default=0)
+
+
+class IODevice(Base):
+    __tablename__ = "io_devices"
+    __table_args__ = (
+        Index("ix_io_devices_category_status", "device_category", "status"),
+        Index("ix_io_devices_linked_asset", "linked_asset_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_code: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    device_category: Mapped[str] = mapped_column(String(32), index=True)
+    make: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    model: Mapped[str] = mapped_column(String(160))
+    connection_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    storage_capacity: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    status: Mapped[str] = mapped_column(String(40), default="stock", index=True)
+    location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+    assignments: Mapped[list["IODeviceAssignment"]] = relationship(
+        back_populates="io_device",
+        order_by="IODeviceAssignment.assigned_at.desc()",
+    )
+
+
+class IODeviceAssignment(Base):
+    __tablename__ = "io_device_assignments"
+    __table_args__ = (
+        Index("ix_io_assignments_device_status", "io_device_id", "status"),
+        Index("ix_io_assignments_major_asset", "major_asset_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    io_device_id: Mapped[str] = mapped_column(ForeignKey("io_devices.id"), index=True)
+    major_asset_id: Mapped[str | None] = mapped_column(ForeignKey("assets.id"), nullable=True, index=True)
+    employee_name: Mapped[str] = mapped_column(String(200))
+    employee_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    employee_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    assigned_by: Mapped[str] = mapped_column(String(320))
+    returned_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    io_device: Mapped[IODevice] = relationship(back_populates="assignments")
+    major_asset: Mapped[Asset | None] = relationship()
