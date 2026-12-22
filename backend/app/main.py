@@ -2,6 +2,7 @@ from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .api.assets import router as assets_router
+from .api.dashboard import router as dashboard_router
 from .config import get_settings
 from .db import database_ready
 from .security import READ_ROLES, current_user, require_roles
@@ -18,6 +19,7 @@ app.add_middleware(
 )
 
 app.include_router(assets_router)
+app.include_router(dashboard_router)
 
 
 @app.get("/health")
