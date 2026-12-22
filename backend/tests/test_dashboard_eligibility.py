@@ -162,3 +162,29 @@ def test_public_io_device_page_fields_are_static_only():
     assert "Serial Number" not in page
     assert "Status" not in page
     assert "Assigned" not in page
+
+
+def test_reconciliation_alerts_only_flag_required_missing_serials_and_duplicates():
+    from app.api.reconciliation import reconciliation_alerts
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([
+            make_asset("LAP-0001", "Laptop", None),
+            make_asset("DESK-0001", "Desktop", "DUP-001"),
+            make_asset("PHN-0001", "Phone", "DUP-001"),
+            make_asset("TAB-0001", "Tablet", None),
+            make_asset("PRN-0001", "Printer", None),
+        ])
+        db.commit()
+
+        result = reconciliation_alerts(db, {"role": "global_admin"})
+        alerts = result["alerts"]
+        assert result["total_alerts"] == 3
+        assert {item["alert_type"] for item in alerts} == {
+            "missing_serial_number",
+            "duplicate_serial_number",
+        }
+        assert "TAB-0001" not in {item["asset_code"] for item in alerts}
+        assert "PRN-0001" not in {item["asset_code"] for item in alerts}
