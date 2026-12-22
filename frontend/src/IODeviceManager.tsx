@@ -86,7 +86,7 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
     }
   }
 
-  async function assignDevice(event: React.FormEvent) {
+  async function assignDevice(event: FormEvent) {
     event.preventDefault();
     if (!assigning) return;
     setSaving(true);
