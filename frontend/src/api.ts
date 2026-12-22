@@ -54,7 +54,9 @@ export type AssetRecord = {
   location: string | null;
   purchase_date: string | null;
   vendor_name?: string | null;
-  specification?: string | null;\n  desktop_name?: string | null;\n  warranty_expiry?: string | null;
+  specification?: string | null;
+  desktop_name?: string | null;
+  warranty_expiry?: string | null;
 };
 
 
