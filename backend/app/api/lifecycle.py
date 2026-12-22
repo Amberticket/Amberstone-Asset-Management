@@ -48,7 +48,7 @@ def create_movement(
     asset_id: str,
     payload: AssetMovementCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     asset = db.get(Asset, asset_id)
     if asset is None:
@@ -92,7 +92,7 @@ def create_repair(
     asset_id: str,
     payload: RepairCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     asset = db.get(Asset, asset_id)
     if asset is None:
@@ -124,7 +124,7 @@ def update_repair(
     repair_id: str,
     payload: RepairUpdate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     repair = db.get(Repair, repair_id)
     if repair is None:
