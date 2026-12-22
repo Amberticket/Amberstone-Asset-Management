@@ -5,6 +5,7 @@ from .api.assets import router as assets_router
 from .api.dashboard import router as dashboard_router
 from .api.io_devices import router as io_devices_router
 from .api.imports import router as imports_router
+from .api.lifecycle import router as lifecycle_router
 from .api.public_assets import router as public_assets_router
 from .api.reconciliation import router as reconciliation_router
 from .config import get_settings
@@ -26,6 +27,7 @@ app.include_router(assets_router)
 app.include_router(dashboard_router)
 app.include_router(io_devices_router)
 app.include_router(imports_router)
+app.include_router(lifecycle_router)
 app.include_router(public_assets_router)
 app.include_router(reconciliation_router)
 
