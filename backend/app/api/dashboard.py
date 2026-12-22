@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -8,38 +8,87 @@ from ..security import READ_ROLES, require_roles
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
+# Laptop, Desktop and Phone require a non-blank manufacturer serial number.
+# Tablets and Printers are explicit exceptions. Non-major/I-O categories are
+# intentionally excluded from major-asset dashboard totals.
+SERIAL_REQUIRED_CATEGORIES = ("laptop", "desktop", "phone")
+SERIAL_EXEMPT_CATEGORIES = ("tablet", "tabs", "printer/scanner", "printer", "printers", "scanner")
+
+
+def eligible_major_asset_filter():
+    category = func.lower(func.trim(Asset.category))
+    printer_subcategory = func.lower(func.trim(Asset.sub_category))
+    serial_present = and_(
+        Asset.serial_number.is_not(None),
+        func.trim(Asset.serial_number) != "",
+    )
+    is_required_serial_category = and_(
+        category.in_(SERIAL_REQUIRED_CATEGORIES),
+        serial_present,
+    )
+    is_tablet = category.in_(("tablet", "tabs"))
+    is_printer = or_(
+        category.in_(("printer/scanner", "printer", "printers", "scanner")),
+        printer_subcategory.like("%printer%"),
+    )
+    return or_(is_required_serial_category, is_tablet, is_printer)
+
+
+def category_count(db: Session, categories: tuple[str, ...], *, printer_subcategory: bool = False) -> int:
+    category_match = func.lower(func.trim(Asset.category)).in_(categories)
+    if printer_subcategory:
+        category_match = or_(
+            category_match,
+            func.lower(func.trim(Asset.sub_category)).like("%printer%"),
+        )
+    return db.scalar(
+        select(func.count(Asset.id)).where(
+            eligible_major_asset_filter(),
+            category_match,
+        )
+    ) or 0
+
 
 @router.get("/summary")
 def dashboard_summary(
     _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
     db: Session = Depends(get_db),
 ):
-    total = db.scalar(select(func.count(Asset.id))) or 0
-    assigned = db.scalar(select(func.count(Asset.id)).where(
-        or_(
-            Asset.assigned_employee_email.is_not(None),
-            Asset.assigned_employee_name.is_not(None),
-            func.lower(Asset.status).in_(["assigned", "in use", "in_use"]),
-        )
-    )) or 0
-    available = db.scalar(select(func.count(Asset.id)).where(
-        func.lower(Asset.status).in_(["stock", "available", "backup stock", "backup_stock"])
-    )) or 0
-    repair = db.scalar(select(func.count(Asset.id)).where(
-        func.lower(Asset.status).in_(["repair", "under repair", "under_repair", "maintenance"])
-    )) or 0
+    eligible = eligible_major_asset_filter()
+    total = db.scalar(select(func.count(Asset.id)).where(eligible)) or 0
 
-    def count_for(*values: str, printer_subcategory: bool = False) -> int:
-        predicates = [func.lower(Asset.category).in_([v.lower() for v in values])]
-        if printer_subcategory:
-            predicates.append(func.lower(Asset.sub_category).like("%printer%"))
-        return db.scalar(select(func.count(Asset.id)).where(or_(*predicates))) or 0
+    assigned = db.scalar(
+        select(func.count(Asset.id)).where(
+            eligible,
+            or_(
+                Asset.assigned_employee_email.is_not(None),
+                Asset.assigned_employee_name.is_not(None),
+                func.lower(Asset.status).in_(("assigned", "in use", "in_use")),
+            ),
+        )
+    ) or 0
+    available = db.scalar(
+        select(func.count(Asset.id)).where(
+            eligible,
+            func.lower(Asset.status).in_(("stock", "available", "backup stock", "backup_stock")),
+        )
+    ) or 0
+    repair = db.scalar(
+        select(func.count(Asset.id)).where(
+            eligible,
+            func.lower(Asset.status).in_(("repair", "under repair", "under_repair", "maintenance")),
+        )
+    ) or 0
 
     categories = {
-        "Laptop": count_for("Laptop"),
-        "Desktop": count_for("Desktop"),
-        "Tabs": count_for("Tablet", "Tabs"),
-        "Printers": count_for("Printer/Scanner", "Printer", "Printers", "Scanner", printer_subcategory=True),
+        "Laptop": category_count(db, ("laptop",)),
+        "Desktop": category_count(db, ("desktop",)),
+        "Tabs": category_count(db, ("tablet", "tabs")),
+        "Printers": category_count(
+            db,
+            ("printer/scanner", "printer", "printers", "scanner"),
+            printer_subcategory=True,
+        ),
     }
     return {
         "total_assets": total,
