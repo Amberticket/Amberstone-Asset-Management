@@ -55,3 +55,12 @@ No production data has been copied and no live resources have been changed. The 
 
 ## Public QR asset page
 The public read-only HTML page shows only Asset ID, category, make, model, serial number when available, and approved static technical specifications (including Keyboard/Mouse Type and Pendrive/Harddisk Storage). It does not show asset status, assigned-user information, department, assignment/return/surrender history, or internal notes.
+
+
+## Engineering notes
+- [Implementation plan](docs/IMPLEMENTATION_PLAN.md)
+- [Entra ID and role setup](docs/ENTRA_IDENTITY.md)
+- [SharePoint Excel import controls](docs/SHAREPOINT_IMPORT.md)
+- [Azure deployment and isolation plan](docs/AZURE_DEPLOYMENT.md)
+
+Backend migrations are managed with Alembic from the backend directory. The SharePoint import is preview-first, hash-confirmed, read-only against the workbook and non-destructive to existing portal records.
