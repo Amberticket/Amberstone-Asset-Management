@@ -5,7 +5,7 @@ Use separate single-tenant registrations for the browser SPA and the protected A
 
 ### API registration
 - Expose a delegated scope named `access_as_user`.
-- Set the API audience in the backend to the API Application ID URI (for example, `api://<API-CLIENT-ID>`).
+- Set the backend audience to the API Application ID URI (for example, `api://<API-CLIENT-ID>`). The API validator detects the signed token's `ver` claim and validates v1.0 tokens with the v1 issuer/URI audience or v2.0 tokens with the v2 issuer/GUID audience. Do not assume that requesting a v2 endpoint forces a v2 access token; the API registration controls the access-token version.
 - Define these application roles exactly:
   - `Asset.GlobalAdministrator`
   - `Asset.HR.ReadOnly`
