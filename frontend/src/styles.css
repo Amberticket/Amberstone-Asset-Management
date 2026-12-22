@@ -203,3 +203,34 @@
 .employee-card-heading span{font-size:8px;letter-spacing:.1em;color:#92763b}.employee-card-heading h3{font-size:17px;margin:5px 0;color:var(--navy)}
 .employee-card-drawer h4{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--navy);margin:16px 0 8px}
 .employee-card-drawer>p{font-size:10px;color:var(--muted)}
+
+
+/* Manufacturer research, verified technical profiles, Power BI and exact-model 3D */
+.intelligence-workspace,.technical-enrichment,.model3d-workspace{display:grid;gap:14px;margin-top:16px}
+.intelligence-asset{display:flex;align-items:center;gap:28px;flex-wrap:wrap;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fbf9f3}
+.intelligence-asset>div{display:grid;gap:5px}.intelligence-asset span{font-size:8px;letter-spacing:.1em;color:#8b7541}.intelligence-asset strong{font-size:16px;color:var(--navy)}.intelligence-asset b{font-size:11px;color:var(--navy)}
+.intelligence-asset a,.intelligence-evidence a,.verified-spec-row a,.model3d-viewer a,.model3d-pending a{display:inline-flex;align-items:center;gap:5px;color:#80652c;font-size:9px;text-decoration:none}.intelligence-asset a:hover,.intelligence-evidence a:hover,.verified-spec-row a:hover{ text-decoration:underline}
+.intelligence-safety,.powerbi-security-note{display:flex;align-items:flex-start;gap:9px;padding:12px 14px;border:1px solid #e7d7ad;border-radius:7px;background:#fbf9f3;color:#80652c;font-size:9px;line-height:1.6}.intelligence-safety svg,.powerbi-security-note svg{flex:none}
+.intelligence-form{display:grid;gap:11px;padding:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.intelligence-form h3,.intelligence-evidence h3,.technical-profile h3{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--navy);margin:0 0 4px}
+.intelligence-form label{display:grid;gap:6px;font-size:9px;font-weight:650;color:#657187}
+.intelligence-form input,.intelligence-form textarea{width:100%;border:1px solid #ded7ca;border-radius:6px;padding:10px;background:#fff;color:var(--navy);font:11px Inter,Arial,sans-serif;resize:vertical}
+.intelligence-form textarea{font-family:ui-monospace,monospace;font-size:10px}
+.intelligence-form .primary-button{justify-self:start;display:flex;align-items:center;gap:6px}
+.success-note{padding:9px 11px;background:#edf7ef;border:1px solid #cfe5d2;border-radius:6px;color:#28643a;font-size:10px}
+.intelligence-evidence{display:grid;gap:10px}.intelligence-evidence>p{font-size:10px;color:var(--muted)}
+.intelligence-evidence article{padding:14px;border:1px solid var(--line);border-radius:7px;background:#fbf9f3}
+.evidence-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}.evidence-head>div{display:grid;gap:4px}.evidence-head b{font-size:10px;color:var(--navy)}.evidence-head span{font-size:8px;color:var(--muted)}
+.evidence-status{padding:4px 7px;border-radius:20px;background:#f1eadb;color:#80652c;font-size:8px;text-transform:uppercase}.evidence-status.approved{background:#e8f4eb;color:#28643a}.evidence-status.rejected{background:#fff0ed;color:#9b3636}
+.intelligence-evidence article>p{font-size:9px;line-height:1.6;color:#657187}.intelligence-evidence pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#fff;border:1px solid #eee8dc;border-radius:6px;font-size:9px}
+.intelligence-evidence article>small{font-size:8px;color:var(--muted)}
+.evidence-actions{display:flex;gap:7px;margin-top:10px}.evidence-actions button,.model3d-pending button{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:5px;padding:7px 9px;background:#fff;color:var(--navy);font-size:9px}
+.verified-spec-row{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:12px 0;border-top:1px solid #eee8dc}.verified-spec-row>b{font-size:10px;color:var(--navy);text-transform:capitalize}.verified-spec-row p{display:grid;gap:5px;margin:0 0 10px;font-size:10px;color:#26364d}.verified-spec-row small{font-size:8px;color:var(--muted)}
+.model3d-viewer{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fbf9f3}.model3d-viewer p{display:flex;align-items:center;gap:6px;padding:10px 13px;margin:0;font-size:9px;color:var(--muted)}
+.model3d-pending{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:11px;border:1px solid var(--line);border-radius:7px;background:#fbf9f3}.model3d-pending span{font-size:9px;color:var(--navy);margin-right:auto}
+.powerbi-live-panel{margin-top:22px;padding:17px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.powerbi-security-note{margin:12px 0}
+.powerbi-embed-host{width:100%;height:min(76vh,780px);min-height:420px}
+.powerbi-config-error{display:flex;gap:10px;padding:14px;margin:12px 0;border:1px solid #e8d7b8;border-radius:7px;background:#fbf9f3;color:#80652c}
+.powerbi-config-error>div{display:grid;gap:5px}.powerbi-config-error b{font-size:10px}.powerbi-config-error p{font-size:9px;margin:0;color:#657187}.powerbi-config-error small{font-size:8px;line-height:1.6;color:#7b8491}
+@media(max-width:720px){.intelligence-asset{align-items:flex-start;flex-direction:column;gap:12px}.verified-spec-row{grid-template-columns:1fr;gap:5px}.powerbi-live-panel{padding:12px}.powerbi-embed-host{min-height:360px;height:65vh}}
