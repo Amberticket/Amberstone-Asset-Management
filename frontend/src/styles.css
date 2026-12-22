@@ -84,3 +84,13 @@
 .lifecycle-panel .register-form-grid textarea{width:100%;border:1px solid #ded7ca;border-radius:6px;padding:10px;background:#fff;color:var(--navy);font:12px Inter,Arial,sans-serif}
 .lifecycle-panel .asset-table .secondary-button{font-size:9px;padding:6px 8px}
 @media(max-width:720px){.lifecycle-panel{padding:14px}}
+
+.qr-verification-panel{max-width:640px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:28px;box-shadow:0 3px 12px #35290a08}
+.qr-verification-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:9px;background:#f7f3e9;color:#92763b}
+.qr-verification-panel h2{font-size:18px;margin:18px 0 8px}
+.qr-verification-panel p{font-size:11px;line-height:1.7;color:var(--muted);margin:0 0 22px}
+.qr-verification-panel form{display:grid;gap:14px}
+.qr-verification-panel label{display:grid;gap:7px;font-size:10px;font-weight:600;color:#657187}
+.qr-verification-panel input{border:1px solid #ded7ca;border-radius:6px;padding:12px;font:13px Inter,Arial,sans-serif;color:var(--navy)}
+.qr-verification-panel .primary-button{display:flex;align-items:center;justify-content:center;gap:8px}
+@media(max-width:720px){.qr-verification-panel{padding:18px}}
