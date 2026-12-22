@@ -23,6 +23,8 @@ def upgrade() -> None:
         sa.Column("model", sa.String(length=160), nullable=True),
         sa.Column("serial_number", sa.String(length=160), nullable=True),
         sa.Column("desktop_name", sa.String(length=160), nullable=True),
+        sa.Column("operating_system", sa.String(length=160), nullable=True),
+        sa.Column("encryption", sa.String(length=80), nullable=True),
         sa.Column("specification", sa.Text(), nullable=True),
         sa.Column("status", sa.String(length=40), nullable=False, server_default="stock"),
         sa.Column("purchase_date", sa.Date(), nullable=True),
@@ -37,6 +39,7 @@ def upgrade() -> None:
         sa.Column("notes", sa.Text(), nullable=True),
         sa.Column("source_key", sa.String(length=240), nullable=True),
         sa.Column("source_fingerprint", sa.String(length=128), nullable=True),
+        sa.Column("source_raw_json", sa.Text(), nullable=True),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.current_timestamp()),
     )
