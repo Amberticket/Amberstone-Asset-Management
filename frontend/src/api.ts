@@ -122,3 +122,9 @@ export async function openQrLabel(
     throw error;
   }
 }
+
+
+export function openPublicAssetPage(assetCode: string): void {
+  if (!API_BASE) throw new Error("API endpoint is not configured.");
+  window.open(`${API_BASE}/a/${encodeURIComponent(assetCode.trim())}`, "_blank", "noopener,noreferrer");
+}
