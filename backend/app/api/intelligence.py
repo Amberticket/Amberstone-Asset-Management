@@ -44,7 +44,8 @@ def official_domain(make: str, url: str) -> str:
     host = (parsed.hostname or "").lower().rstrip(".")
     if parsed.scheme != "https" or not host:
         raise HTTPException(status_code=422, detail="Source links must use HTTPS.")
-    allowed = MANUFACTURER_DOMAINS.get(make.strip().lower())
+    normalized_make = make.strip().lower().replace("-", " ")
+    allowed = next((domains for name, domains in MANUFACTURER_DOMAINS.items() if name in normalized_make), None)
     if not allowed or not any(host == domain or host.endswith("." + domain) for domain in allowed):
         raise HTTPException(status_code=422, detail=f"{host or 'This host'} is not an approved official domain for {make}.")
     return host
