@@ -1,6 +1,8 @@
 from datetime import date, datetime
 from decimal import Decimal
-from pydantic import BaseModel, ConfigDict, Field
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class AssetCreate(BaseModel):
@@ -68,10 +70,6 @@ class AssetRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
-
-
-from typing import Literal
-from pydantic import model_validator
 
 
 class IODeviceCreate(BaseModel):
