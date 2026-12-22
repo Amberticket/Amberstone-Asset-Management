@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   deploy:
-    if: ${{ vars.ASSET_AZURE_CLIENT_ID != '' && vars.ASSET_ACR_NAME != '' }}
+    if: ${{ vars.ASSET_AZURE_CLIENT_ID != '' && vars.ASSET_AZURE_TENANT_ID != '' && vars.ASSET_AZURE_SUBSCRIPTION_ID != '' && vars.ASSET_ACR_NAME != '' }}
     runs-on: ubuntu-latest
     env:
       AZURE_RESOURCE_GROUP: rg-amberstone
