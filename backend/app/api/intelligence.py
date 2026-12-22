@@ -25,9 +25,9 @@ MANUFACTURER_DOMAINS = {
     "asus": ("asus.com",),
     "microsoft": ("microsoft.com",),
     "samsung": ("samsung.com",),
-    "brother": ("brother.com",),
-    "canon": ("canon.com",),
-    "epson": ("epson.com",),
+    "brother": ("brother.com", "brother.in"),
+    "canon": ("canon.com", "in.canon"),
+    "epson": ("epson.com", "epson.co.in"),
     "xerox": ("xerox.com",),
     "logitech": ("logitech.com",),
 }
