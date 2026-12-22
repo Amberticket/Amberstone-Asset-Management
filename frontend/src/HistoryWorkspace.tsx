@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { ChevronDown, ChevronRight, Filter, History as HistoryIcon, RotateCcw } from "lucide-react";
 import { apiFetch } from "./api";
@@ -54,9 +54,17 @@ export default function HistoryWorkspace({ instance, account }: {
 
   useEffect(() => { void refresh(); }, [instance, account]);
 
-  function clearFilters() {
+  async function clearFilters() {
     setSearch(""); setEntityType(""); setAction(""); setActor(""); setDateFrom(""); setDateTo("");
     setExpanded(null);
+    setLoading(true); setError("");
+    try {
+      setEvents(await apiFetch<AuditRecord[]>(instance, account, "/api/audit-events?limit=500"));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return <section className="history-panel">
@@ -71,7 +79,7 @@ export default function HistoryWorkspace({ instance, account }: {
       <label>Changed by<input value={actor} onChange={e => setActor(e.target.value)} placeholder="User email"/></label>
       <label>From<input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}/></label>
       <label>To<input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}/></label>
-      <div className="history-filter-actions"><button className="primary-button" onClick={() => void refresh()} disabled={loading}><Filter size={14}/> Apply filters</button><button className="secondary-button" onClick={() => { clearFilters(); window.setTimeout(() => void refresh(), 0); }}><RotateCcw size={14}/> Clear</button></div>
+      <div className="history-filter-actions"><button className="primary-button" onClick={() => void refresh()} disabled={loading}><Filter size={14}/> Apply filters</button><button className="secondary-button" onClick={() => void clearFilters()}><RotateCcw size={14}/> Clear</button></div>
     </div>
     {error && <div className="error-banner">{error}</div>}
     {loading ? <div className="table-message">Loading change history…</div> : events.length === 0 ? <div className="table-message">No changes match these filters.</div> : <div className="table-scroll"><table className="asset-table history-table">
@@ -79,7 +87,7 @@ export default function HistoryWorkspace({ instance, account }: {
       <tbody>{events.map(event => {
         const snapshot = event.after || event.before || {};
         const label = valueText(snapshot.asset_code || snapshot.employee_name || snapshot.employee_email || event.entity_id);
-        return <><tr key={event.id}>
+        return <Fragment key={event.id}><tr>
           <td>{new Date(event.created_at).toLocaleString("en-IN")}</td>
           <td>{event.actor_email}</td>
           <td><span className="history-type">{titleCase(event.entity_type)}</span></td>
@@ -91,7 +99,7 @@ export default function HistoryWorkspace({ instance, account }: {
           <div><h4>Before</h4>{event.before ? Object.entries(event.before).map(([key,value]) => <p key={key}><span>{titleCase(key)}</span><b>{valueText(value)}</b></p>) : <p className="history-empty">No previous record — created event.</p>}</div>
           <div><h4>After</h4>{event.after ? Object.entries(event.after).map(([key,value]) => <p key={key}><span>{titleCase(key)}</span><b>{valueText(value)}</b></p>) : <p className="history-empty">No current value — record cleared or removed.</p>}</div>
         </div></td></tr>}
-        </>;
+        </Fragment>;
       })}</tbody>
     </table></div>}
     <div className="assignment-note"><HistoryIcon size={15}/> History is read-only. Each saved change is recorded by the backend with the signed-in administrator identity and timestamp.</div>
