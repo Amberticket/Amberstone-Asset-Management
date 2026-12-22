@@ -30,6 +30,10 @@ def upgrade() -> None:
             {"prefix": "TAB", "last_value": 0},
             {"prefix": "PRN", "last_value": 0},
             {"prefix": "PHN", "last_value": 0},
+            {"prefix": "KBD", "last_value": 0},
+            {"prefix": "MOU", "last_value": 0},
+            {"prefix": "PEN", "last_value": 0},
+            {"prefix": "HDD", "last_value": 0},
         ],
     )
 
