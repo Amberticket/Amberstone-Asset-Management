@@ -62,7 +62,7 @@ jobs:
               ENTRA_TENANT_ID="e3013cd3-9ae1-48db-b437-30ca88047a61" \
               ENTRA_API_AUDIENCE="api://2029ed62-b251-4420-b73d-205541ef2102" \
               CORS_ORIGINS="https://polite-tree-05cadb200.5.azurestaticapps.net" \
-              DATABASE_URL="mssql+pyodbc:///?odbc_connect=DRIVER%3D%7BODBC%20Driver%2018%20for%20SQL%20Server%7D%3BSERVER%3Dtcp%3Asql-amberstone.database.windows.net%2C1433%3BDATABASE%3Damberstoneassetdb%3BEncrypt%3Dyes%3BTrustServerCertificate%3Dno%3BConnection%20Timeout%3D30" \\
+              DATABASE_URL="mssql+pyodbc:///?odbc_connect=DRIVER%3D%7BODBC%20Driver%2018%20for%20SQL%20Server%7D%3BSERVER%3Dtcp%3Asql-amberstone.database.windows.net%2C1433%3BDATABASE%3Damberstoneassetdb%3BEncrypt%3Dyes%3BTrustServerCertificate%3Dno%3BConnection%20Timeout%3D30" \
               SHAREPOINT_DRIVE_ID="b!HDFOvJiM00m_nUPDtFuwenBQjUYi1gtJtFF1_BsN_GwfidFSdRciS7-1V8IKlvKV" \
               SHAREPOINT_ITEM_ID="01JFKDTABD2Z6UNECME5FIRGYD42UXEWFD"
           az webapp restart \
