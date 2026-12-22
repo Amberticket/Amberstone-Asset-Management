@@ -1,0 +1,219 @@
+from __future__ import annotations
+
+from collections import Counter, defaultdict
+from datetime import date, datetime
+from hashlib import sha256
+from io import BytesIO
+import json
+from typing import Any
+
+import httpx
+from azure.identity import DefaultAzureCredential
+from openpyxl import load_workbook
+
+from ..config import get_settings
+
+
+HEADER_MAP = {
+    "device type": "category",
+    "status": "status",
+    "make": "make",
+    "model": "model",
+    "configuration": "specification",
+    "serial number": "serial_number",
+    "operating system": "operating_system",
+    "encryption": "encryption",
+    "device name": "device_name",
+    "user": "assigned_employee_name",
+    "user id": "assigned_employee_id",
+    "site location": "location",
+    "team/ designation": "department",
+    "user email": "assigned_employee_email",
+    "vendor name": "vendor_name",
+    "purchased": "purchase_date",
+    "expires": "warranty_expiry",
+    "description": "notes",
+}
+
+SUPPORTED_CATEGORIES = {
+    "laptop": "Laptop",
+    "desktop": "Desktop",
+    "tablet": "Tablet",
+    "tabs": "Tablet",
+    "printer": "Printer",
+    "printers": "Printer",
+    "printer/scanner": "Printer",
+    "phone": "Phone",
+}
+
+
+def fetch_sharepoint_workbook() -> bytes:
+    settings = get_settings()
+    if not settings.sharepoint_drive_id or not settings.sharepoint_item_id:
+        raise RuntimeError("SharePoint drive and workbook item IDs are not configured.")
+
+    credential = DefaultAzureCredential(exclude_interactive_browser_credential=True)
+    try:
+        token = credential.get_token("https://graph.microsoft.com/.default")
+        url = (
+            "https://graph.microsoft.com/v1.0/drives/"
+            f"{settings.sharepoint_drive_id}/items/{settings.sharepoint_item_id}/content"
+        )
+        response = httpx.get(
+            url,
+            headers={"Authorization": f"Bearer {token.token}"},
+            timeout=90,
+            follow_redirects=True,
+        )
+        response.raise_for_status()
+        return response.content
+    finally:
+        credential.close()
+
+
+def _text(value: Any) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if not cleaned or cleaned.startswith("#"):
+            return None
+        return cleaned
+    return str(value).strip() or None
+
+
+def _date(value: Any) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    if isinstance(value, str):
+        raw = value.strip()
+        for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%m/%d/%Y"):
+            try:
+                return datetime.strptime(raw, fmt).date()
+            except ValueError:
+                pass
+    return None
+
+
+def read_asset_rows(workbook_bytes: bytes) -> tuple[list[dict[str, Any]], str]:
+    digest = sha256(workbook_bytes).hexdigest()
+    workbook = load_workbook(BytesIO(workbook_bytes), read_only=True, data_only=True)
+    try:
+        worksheet = workbook["Sheet1"] if "Sheet1" in workbook.sheetnames else workbook.active
+        header_values = next(worksheet.iter_rows(min_row=1, max_row=1, values_only=True))
+        headers = [str(value).strip().lower() if value is not None else "" for value in header_values]
+        rows: list[dict[str, Any]] = []
+
+        for row_number, values in enumerate(
+            worksheet.iter_rows(min_row=2, values_only=True),
+            start=2,
+        ):
+            if not any(value is not None and str(value).strip() for value in values):
+                continue
+
+            raw_row = {
+                headers[index]: value
+                for index, value in enumerate(values)
+                if index < len(headers) and headers[index]
+            }
+            mapped: dict[str, Any] = {}
+            for source_header, target_field in HEADER_MAP.items():
+                mapped[target_field] = raw_row.get(source_header)
+
+            raw_category = _text(mapped.get("category"))
+            category = SUPPORTED_CATEGORIES.get((raw_category or "").lower())
+            if category is None:
+                rows.append({
+                    "row_number": row_number,
+                    "unsupported_category": raw_category,
+                    "raw_row": raw_row,
+                })
+                continue
+
+            normalized = {
+                "source_key": f"{worksheet.title}:{row_number}",
+                "category": category,
+                "status": _text(mapped.get("status")) or "Stock",
+                "make": _text(mapped.get("make")),
+                "model": _text(mapped.get("model")),
+                "serial_number": _text(mapped.get("serial_number")),
+                "desktop_name": _text(mapped.get("device_name")),
+                "operating_system": _text(mapped.get("operating_system")),
+                "encryption": _text(mapped.get("encryption")),
+                "specification": _text(mapped.get("specification")),
+                "assigned_employee_name": _text(mapped.get("assigned_employee_name")),
+                "assigned_employee_id": _text(mapped.get("assigned_employee_id")),
+                "assigned_employee_email": _text(mapped.get("assigned_employee_email")),
+                "location": _text(mapped.get("location")),
+                "department": _text(mapped.get("department")),
+                "vendor_name": _text(mapped.get("vendor_name")),
+                "purchase_date": _date(mapped.get("purchase_date")),
+                "warranty_expiry": _date(mapped.get("warranty_expiry")),
+                "notes": _text(mapped.get("notes")),
+                "name": (
+                    _text(mapped.get("device_name"))
+                    or " ".join(part for part in (
+                        _text(mapped.get("make")),
+                        _text(mapped.get("model")),
+                    ) if part)
+                    or category
+                ),
+                "source_raw_json": json.dumps(raw_row, ensure_ascii=False, default=str),
+            }
+            fingerprint_payload = {
+                key: value.isoformat() if isinstance(value, date) else value
+                for key, value in normalized.items()
+                if key not in ("source_raw_json", "source_key")
+            }
+            normalized["source_fingerprint"] = sha256(
+                json.dumps(fingerprint_payload, sort_keys=True, ensure_ascii=False).encode("utf-8")
+            ).hexdigest()
+            normalized["row_number"] = row_number
+            rows.append(normalized)
+
+        return rows, digest
+    finally:
+        workbook.close()
+
+
+def preview_workbook(workbook_bytes: bytes) -> dict[str, Any]:
+    rows, digest = read_asset_rows(workbook_bytes)
+    valid_rows = [row for row in rows if "unsupported_category" not in row]
+    category_counts = Counter(row["category"] for row in valid_rows)
+    missing_serial = [
+        row for row in valid_rows
+        if row["category"] in ("Laptop", "Desktop", "Phone") and not row["serial_number"]
+    ]
+    serial_groups: dict[str, list[int]] = defaultdict(list)
+    for row in valid_rows:
+        serial = row["serial_number"]
+        if serial:
+            serial_groups[serial.strip().upper()].append(row["row_number"])
+    duplicate_groups = {
+        serial: row_numbers
+        for serial, row_numbers in serial_groups.items()
+        if len(row_numbers) > 1
+    }
+    unsupported = [
+        {"row_number": row["row_number"], "category": row["unsupported_category"]}
+        for row in rows if "unsupported_category" in row
+    ]
+    return {
+        "workbook_sha256": digest,
+        "asset_rows": len(valid_rows),
+        "category_counts": dict(category_counts),
+        "missing_required_serial_count": len(missing_serial),
+        "missing_required_serial_rows": [
+            {"row_number": row["row_number"], "category": row["category"], "make": row["make"], "model": row["model"]}
+            for row in missing_serial
+        ],
+        "duplicate_serial_groups": [
+            {"serial_number": serial, "row_numbers": row_numbers, "count": len(row_numbers)}
+            for serial, row_numbers in duplicate_groups.items()
+        ],
+        "unsupported_category_rows": unsupported,
+        "will_not_delete_existing_assets": True,
+        "source_workbook_is_read_only": True,
+    }
