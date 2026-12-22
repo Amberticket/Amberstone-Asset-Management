@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { ClipboardList, Printer, UserRound } from "lucide-react";
+import { ClipboardList, History, Printer, UserRound, X } from "lucide-react";
 import { apiFetch, openPrintPage } from "./api";
 import type { AssetRecord } from "./api";
 
@@ -23,6 +23,9 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   const [department, setDepartment] = useState("");
   const [saving, setSaving] = useState(false);
   const [lastAssignedAssetCode, setLastAssignedAssetCode] = useState("");
+  const [employeeCard, setEmployeeCard] = useState<AssetRecord | null>(null);
+  const [employeeHistory, setEmployeeHistory] = useState<Array<{id:string;action:string;actor_email:string;created_at:string;entity_type:string;entity_id:string;before:Record<string,unknown>|null;after:Record<string,unknown>|null}>>([]);
+  const [employeeHistoryLoading, setEmployeeHistoryLoading] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -45,6 +48,16 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
     setEmployeeId("");
     setEmployeeEmail("");
     setDepartment(asset.department || "");
+  }
+
+  async function openEmployeeCard(asset: AssetRecord) {
+    setEmployeeCard(asset); setEmployeeHistory([]); setEmployeeHistoryLoading(true);
+    try {
+      const term = asset.assigned_employee_email || asset.assigned_employee_name || "";
+      const rows = await apiFetch<typeof employeeHistory>(instance, account, `/api/audit-events?entity_type=employee&search=${encodeURIComponent(term)}&limit=100&offset=0`);
+      setEmployeeHistory(rows);
+    } catch (e) { setError((e as Error).message); }
+    finally { setEmployeeHistoryLoading(false); }
   }
 
   async function printForm(formType: Mode) {
@@ -91,6 +104,17 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
     </div>
     {error && <div className="error-banner">{error}</div>}
     {lastAssignedAssetCode && <div className="io-print-actions"><span>Assignment recorded for {lastAssignedAssetCode}</span><button onClick={() => openPrintPage(instance, account, `/api/io-devices/print/asset/${encodeURIComponent(lastAssignedAssetCode)}?form_type=assign`)}>Print Assign Form</button></div>}
+    {employeeCard && <div className="employee-card-drawer">
+      <div className="employee-card-heading"><div><span>EMPLOYEE PROFILE</span><h3>{employeeCard.assigned_employee_name}</h3></div><button className="icon-button" onClick={() => setEmployeeCard(null)} aria-label="Close employee profile"><X size={17}/></button></div>
+      <div className="asset-detail-grid">
+        <div><span>Employee ID</span><b>{employeeCard.assigned_employee_id || "Not recorded"}</b></div>
+        <div><span>Official email</span><b>{employeeCard.assigned_employee_email || "Not recorded"}</b></div>
+        <div><span>Department</span><b>{employeeCard.department || "Not recorded"}</b></div>
+        <div><span>Assigned major assets</span><b>{assets.filter(a => a.assigned_employee_name?.toLowerCase() === employeeCard.assigned_employee_name?.toLowerCase()).map(a => a.asset_code).join(", ") || "—"}</b></div>
+      </div>
+      <h4><History size={14}/> Employee-related changes</h4>
+      {employeeHistoryLoading ? <p>Loading employee history…</p> : employeeHistory.length === 0 ? <p>No employee-related history was found for this search.</p> : employeeHistory.map(event => <div className="asset-history-event" key={event.id}><div><b>{event.action.replaceAll("_"," ")}</b><span>{new Date(event.created_at).toLocaleString("en-IN")} · {event.actor_email}</span></div><details><summary>Before / after</summary><pre>{JSON.stringify({before:event.before,after:event.after},null,2)}</pre></details></div>)}
+    </div>}
     {selected && <form className="register-form" onSubmit={submit}>
       <h3>{mode === "assign" ? `Assign ${selected.asset_code}` : mode === "return" ? `Return ${selected.asset_code}` : `Surrender ${selected.asset_code}`}</h3>
       {mode === "assign" ? <div className="register-form-grid">
@@ -114,7 +138,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
         return <tr key={asset.id}>
           <td className="asset-code">{asset.asset_code}</td>
           <td>{asset.category}</td>
-          <td><span className="assignment-employee"><UserRound size={14}/>{asset.assigned_employee_name || "Unassigned"}</span></td>
+          <td>{asset.assigned_employee_name ? <button className="employee-card-link" onClick={() => void openEmployeeCard(asset)}><UserRound size={14}/>{asset.assigned_employee_name}</button> : <span className="assignment-employee"><UserRound size={14}/>Unassigned</span>}</td>
           <td>{asset.department || "—"}</td>
           <td><span className="status-pill">{asset.status}</span></td>
           {isAdmin && <td className="assignment-actions">{assigned ? <>
