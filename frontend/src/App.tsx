@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import {
-  Activity, Boxes, BriefcaseBusiness, Building2,
+  Activity, AlertTriangle, Boxes, BriefcaseBusiness, Building2,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
   Keyboard, Laptop, LogOut, Menu, Monitor, PackageCheck, Printer, QrCode, Search,
   Settings, ShieldCheck, Tablet, Wrench, X,
@@ -11,9 +11,10 @@ import type { AssetRecord, CurrentUser, DashboardSummary } from "./api";
 import { loginRequest } from "./authConfig";
 import IODeviceManager from "./IODeviceManager";
 import AssetRegister from "./AssetRegister";
+import ReconciliationAlerts from "./ReconciliationAlerts";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "Audit Trail" | "Administration";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "Audit Trail" | "Reconciliation Alerts" | "Administration";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
@@ -26,6 +27,7 @@ const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Lifecycle & Warranty", icon: Clock3 },
   { label: "Reports & Power BI", icon: FileBarChart2 },
   { label: "Audit Trail", icon: Activity },
+  { label: "Reconciliation Alerts", icon: AlertTriangle },
   { label: "Administration", icon: Settings },
 ];
 
@@ -109,7 +111,7 @@ export default function App() {
     <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
       <div className="brand"><div className="brand-symbol">A</div><div><strong>AMBERSTONE</strong><span>ASSET MANAGEMENT</span></div><button className="mobile-close" onClick={() => setSidebarOpen(false)}><X size={18}/></button></div>
       <div className="nav-caption">WORKSPACE</div>
-      <nav>{nav.filter(item => item.label !== "Administration" || isAdmin).map(item => {
+      <nav>{nav.filter(item => (item.label !== "Administration" && item.label !== "Reconciliation Alerts") || isAdmin).map(item => {
         const Icon = item.icon;
         return <button key={item.label} className={`nav-item ${section === item.label && !category ? "active" : ""}`} onClick={() => { setSection(item.label); setCategory(null); setSidebarOpen(false); }}>
           <Icon size={18}/><span>{item.label}</span>
@@ -150,7 +152,7 @@ export default function App() {
               <div className="table-scroll"><table className="asset-table"><thead><tr><th>ASSET ID</th><th>ASSET</th><th>STATUS</th><th>ASSIGNED TO</th><th>DEPARTMENT</th><th>LOCATION</th></tr></thead><tbody>
                 {assetRows.map((asset) => <tr key={asset.id}><td className="asset-code">{asset.asset_code}</td><td><b>{asset.name}</b><span>{[asset.make, asset.model].filter(Boolean).join(" ")}</span></td><td><span className={`status-pill status-${asset.status.toLowerCase().replaceAll(" ","-")}`}>{asset.status.replaceAll("_"," ")}</span></td><td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.department || "—"}</td><td>{asset.location || "—"}</td></tr>)}
               </tbody></table></div>}
-          </section> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
+          </section> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
