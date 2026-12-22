@@ -35,6 +35,8 @@ class AssetUpdate(BaseModel):
     model: str | None = None
     serial_number: str | None = None
     desktop_name: str | None = None
+    operating_system: str | None = None
+    encryption: str | None = None
     specification: str | None = None
     status: str | None = None
     purchase_date: date | None = None
