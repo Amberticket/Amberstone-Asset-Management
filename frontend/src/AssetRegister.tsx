@@ -37,6 +37,8 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
+  const [operatingSystem, setOperatingSystem] = useState("");
+  const [encryption, setEncryption] = useState("");
   const [specification, setSpecification] = useState("");
   const [location, setLocation] = useState("");
   const [department, setDepartment] = useState("");
@@ -61,7 +63,7 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
 
   function resetForm() {
     setEditing(null); setCategory("Laptop"); setName(""); setMake(""); setModel("");
-    setSerialNumber(""); setSpecification(""); setLocation(""); setDepartment("");
+    setSerialNumber(""); setOperatingSystem(""); setEncryption(""); setSpecification(""); setLocation(""); setDepartment("");
     setVendor(""); setPurchaseDate(""); setAssetStatus("Stock");
   }
 
@@ -72,6 +74,8 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
     setMake(asset.make || "");
     setModel(asset.model || "");
     setSerialNumber(asset.serial_number || "");
+    setOperatingSystem(asset.operating_system || "");
+    setEncryption(asset.encryption || "");
     setSpecification(asset.specification || "");
     setLocation(asset.location || "");
     setDepartment(asset.department || "");
@@ -91,6 +95,8 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
       make: make.trim() || null,
       model: model.trim() || null,
       serial_number: serialNumber.trim() || null,
+      operating_system: operatingSystem.trim() || null,
+      encryption: encryption.trim() || null,
       specification: specification.trim() || null,
       location: location.trim() || null,
       department: department.trim() || null,
@@ -142,6 +148,8 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
         <label>Make<input value={make} onChange={e => setMake(e.target.value)} /></label>
         <label>Model<input value={model} onChange={e => setModel(e.target.value)} /></label>
         <label>Serial number<input value={serialNumber} onChange={e => setSerialNumber(e.target.value)} placeholder="Leave blank to create a reconciliation alert" /></label>
+        <label>Operating system<input value={operatingSystem} onChange={e => setOperatingSystem(e.target.value)} /></label>
+        <label>Encryption<input value={encryption} onChange={e => setEncryption(e.target.value)} /></label>
         <label>Status<select value={assetStatus} onChange={e => setAssetStatus(e.target.value)}>{statuses.map(item => <option key={item}>{item}</option>)}</select></label>
         <label>Purchase date<input type="date" value={purchaseDate} onChange={e => setPurchaseDate(e.target.value)} /></label>
         <label>Location<input value={location} onChange={e => setLocation(e.target.value)} /></label>
