@@ -7,7 +7,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Asset, Assignment, AuditEvent
+from ..models import Asset, Assignment, AuditEvent, IODeviceAssignment
 from ..schemas import AssetCreate, AssetRead, AssetUpdate, AssignmentCreate
 from ..security import READ_ROLES, require_roles
 from ..services.asset_ids import next_asset_code
@@ -153,6 +153,17 @@ def assign_asset(
     ))
     if active:
         raise HTTPException(status_code=409, detail="This asset already has an active assignment.")
+
+    linked_io_assignments = db.scalars(select(IODeviceAssignment).where(
+        IODeviceAssignment.major_asset_id == asset_id,
+        IODeviceAssignment.status == "active",
+    )).all()
+    for io_assignment in linked_io_assignments:
+        if io_assignment.employee_email and payload.employee_email:
+            if io_assignment.employee_email.strip().lower() != payload.employee_email.strip().lower():
+                raise HTTPException(status_code=409, detail="The major asset employee must match its linked I/O device assignments.")
+        if io_assignment.employee_name.strip().casefold() != payload.employee_name.strip().casefold():
+            raise HTTPException(status_code=409, detail="The major asset employee must match its linked I/O device assignments.")
 
     before = snapshot(asset)
     assignment = Assignment(
