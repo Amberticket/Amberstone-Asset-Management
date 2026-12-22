@@ -4,12 +4,12 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import HTMLResponse
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
 from ..models import Asset, AuditEvent, IODevice, IODeviceAssignment
-from ..schemas import IODeviceAssignmentCreate, IODeviceCreate, IODeviceRead
+from ..schemas import IODeviceAssignmentCreate, IODeviceCreate, IODeviceRead, IODeviceUpdate
 from ..security import READ_ROLES, require_roles
 from ..services.asset_ids import next_asset_code
 
@@ -24,11 +24,31 @@ def audit(db: Session, actor: str, action: str, device: IODevice, before: dict |
     import json
 
     db.add(AuditEvent(
-        id=str(uuid4()),
-        actor_email=actor,
-        action=action,
-        entity_type="io_device",
-        entity_id=device.id,
+        id=str(uuid4()), actor_email=actor, action=action, entity_type="io_device", entity_id=device.id,
+        before_json=json.dumps(before, default=str) if before is not None else None,
+        after_json=json.dumps(after, default=str) if after is not None else None,
+    ))
+
+
+def device_snapshot(device: IODevice) -> dict:
+    return {
+        "asset_code": device.asset_code,
+        "device_category": device.device_category,
+        "make": device.make,
+        "model": device.model,
+        "connection_type": device.connection_type,
+        "storage_capacity": device.storage_capacity,
+        "status": device.status,
+        "location": device.location,
+        "department": device.department,
+        "notes": device.notes,
+    }
+
+
+def audit_employee(db: Session, actor: str, action: str, device: IODevice, before: dict | None, after: dict | None) -> None:
+    import json
+    db.add(AuditEvent(
+        id=str(uuid4()), actor_email=actor, action=action, entity_type="employee", entity_id=device.id,
         before_json=json.dumps(before, default=str) if before is not None else None,
         after_json=json.dumps(after, default=str) if after is not None else None,
     ))
@@ -37,12 +57,32 @@ def audit(db: Session, actor: str, action: str, device: IODevice, before: dict |
 @router.get("", response_model=list[IODeviceRead])
 def list_io_devices(
     device_category: str | None = None,
+    device_status: str | None = Query(default=None, alias="status"),
+    search: str | None = None,
+    location: str | None = None,
+    department: str | None = None,
     db: Session = Depends(get_db),
     _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
 ):
     query = select(IODevice)
     if device_category:
         query = query.where(IODevice.device_category == device_category.strip().lower())
+    if device_status:
+        query = query.where(func.lower(IODevice.status) == device_status.strip().lower())
+    if location:
+        query = query.where(IODevice.location.ilike(f"%{location.strip()}%"))
+    if department:
+        query = query.where(IODevice.department.ilike(f"%{department.strip()}%"))
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.where(or_(
+            IODevice.asset_code.ilike(term),
+            IODevice.device_category.ilike(term),
+            IODevice.make.ilike(term),
+            IODevice.model.ilike(term),
+            IODevice.location.ilike(term),
+            IODevice.department.ilike(term),
+        ))
     return list(db.scalars(query.order_by(IODevice.device_category, IODevice.asset_code)).all())
 
 
@@ -59,20 +99,42 @@ def create_io_device(
         **payload.model_dump(),
     )
     db.add(device)
-    audit(
-        db,
-        user["email"],
-        "io_device.created",
-        device,
-        after={
-            "asset_code": asset_code,
-            "device_category": payload.device_category,
-            "make": payload.make,
-            "model": payload.model,
-            "connection_type": payload.connection_type,
-            "storage_capacity": payload.storage_capacity,
-        },
-    )
+    audit(db, user["email"], "io_device.created", device, after=device_snapshot(device))
+    db.commit()
+    db.refresh(device)
+    return device
+
+
+@router.patch("/{device_id}", response_model=IODeviceRead)
+def update_io_device(
+    device_id: str,
+    payload: IODeviceUpdate,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    device = db.get(IODevice, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail="I/O device not found.")
+    before = device_snapshot(device)
+    changes = payload.model_dump(exclude_unset=True)
+    candidate = {**before, **changes}
+    if device.device_category in ("keyboard", "mouse"):
+        if candidate.get("connection_type") not in ("Wired", "Wireless"):
+            raise HTTPException(status_code=422, detail="Keyboard and Mouse require Type: Wired or Wireless.")
+        if candidate.get("make") is not None or candidate.get("storage_capacity") is not None:
+            raise HTTPException(status_code=422, detail="Keyboard and Mouse only accept Model and Type as device-specific fields.")
+    else:
+        if not candidate.get("make") or not str(candidate["make"]).strip():
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk require Make.")
+        if not candidate.get("storage_capacity") or not str(candidate["storage_capacity"]).strip():
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk require Storage capacity.")
+        if candidate.get("connection_type") is not None:
+            raise HTTPException(status_code=422, detail="Pendrive and Harddisk do not use a Wired/Wireless Type field.")
+    for field, value in changes.items():
+        setattr(device, field, value)
+    after = device_snapshot(device)
+    if before != after:
+        audit(db, user["email"], "io_device.updated", device, before=before, after=after)
     db.commit()
     db.refresh(device)
     return device
@@ -88,6 +150,7 @@ def assign_io_device(
     device = db.get(IODevice, device_id)
     if device is None:
         raise HTTPException(status_code=404, detail="I/O device not found.")
+    before_device = device_snapshot(device)
     active = db.scalar(select(IODeviceAssignment).where(
         IODeviceAssignment.io_device_id == device_id,
         IODeviceAssignment.status == "active",
@@ -122,12 +185,14 @@ def assign_io_device(
     )
     device.status = "assigned"
     db.add(assignment)
-    audit(db, user["email"], "io_device.assigned", device, after={
+    employee_after = {
         "employee_name": payload.employee_name,
         "employee_id": payload.employee_id,
         "employee_email": payload.employee_email,
         "major_asset_id": linked_asset_id,
-    })
+    }
+    audit(db, user["email"], "io_device.assigned", device, before=before_device, after=device_snapshot(device))
+    audit_employee(db, user["email"], "employee.io_device_assigned", device, None, employee_after)
     db.commit()
     return {"assignment_id": assignment.id, "asset_id": device.asset_code, "status": "assigned"}
 
@@ -147,15 +212,20 @@ def return_io_device(
     ).order_by(IODeviceAssignment.assigned_at.desc()))
     if assignment is None:
         raise HTTPException(status_code=409, detail="This I/O device has no active assignment.")
+    before_device = device_snapshot(device)
     assignment.status = "returned"
     assignment.returned_at = utc_now()
     assignment.returned_by = user["email"]
     device.status = "stock"
-    audit(db, user["email"], "io_device.returned", device, after={
+    employee_before = {
         "assignment_id": assignment.id,
         "employee_name": assignment.employee_name,
+        "employee_id": assignment.employee_id,
+        "employee_email": assignment.employee_email,
         "major_asset_id": assignment.major_asset_id,
-    })
+    }
+    audit(db, user["email"], "io_device.returned", device, before=before_device, after=device_snapshot(device))
+    audit_employee(db, user["email"], "employee.io_device_returned", device, employee_before, None)
     db.commit()
     return {"asset_id": device.asset_code, "status": "returned"}
 

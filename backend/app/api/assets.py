@@ -38,6 +38,32 @@ def write_audit(db: Session, actor: str, action: str, asset: Asset, before: dict
     ))
 
 
+def employee_snapshot(asset: Asset) -> dict | None:
+    if not any((asset.assigned_employee_name, asset.assigned_employee_id, asset.assigned_employee_email)):
+        return None
+    return {
+        "employee_name": asset.assigned_employee_name,
+        "employee_id": asset.assigned_employee_id,
+        "employee_email": asset.assigned_employee_email,
+        "department": asset.department,
+        "asset_code": asset.asset_code,
+    }
+
+
+def write_employee_audit(db: Session, actor: str, action: str, asset: Asset, before: dict | None, after: dict | None) -> None:
+    if before == after:
+        return
+    db.add(AuditEvent(
+        id=str(uuid4()),
+        actor_email=actor,
+        action=action,
+        entity_type="employee",
+        entity_id=asset.id,
+        before_json=dumps(before, default=str) if before is not None else None,
+        after_json=dumps(after, default=str) if after is not None else None,
+    ))
+
+
 @router.get("", response_model=list[AssetRead])
 def list_assets(
     category: str | None = None,
@@ -61,7 +87,7 @@ def list_assets(
         else:
             query = query.where(func.lower(Asset.category) == category_key)
     if asset_status:
-        query = query.where(Asset.status == asset_status)
+        query = query.where(func.lower(Asset.status) == asset_status.strip().lower())
     if search:
         term = f"%{search.strip()}%"
         query = query.where(or_(
@@ -125,9 +151,13 @@ def update_asset(
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
     before = snapshot(asset)
+    employee_before = employee_snapshot(asset)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(asset, field, value)
-    write_audit(db, user["email"], "asset.updated", asset, before, snapshot(asset))
+    after = snapshot(asset)
+    if before != after:
+        write_audit(db, user["email"], "asset.updated", asset, before, after)
+    write_employee_audit(db, user["email"], "employee.details_updated", asset, employee_before, employee_snapshot(asset))
     db.commit()
     db.refresh(asset)
     return asset
@@ -184,6 +214,7 @@ def assign_asset(
     asset.status = "active"
     db.add(assignment)
     write_audit(db, user["email"], "asset.assigned", asset, before, snapshot(asset))
+    write_employee_audit(db, user["email"], "employee.asset_assigned", asset, None, employee_snapshot(asset))
     db.commit()
     return {"assignment_id": assignment.id, "asset_code": asset.asset_code, "status": "assigned"}
 
@@ -213,6 +244,7 @@ def close_assignment(
     asset.assigned_employee_email = None
     asset.status = "stock"
     write_audit(db, user["email"], f"asset.{outcome}", asset, before, snapshot(asset))
+    write_employee_audit(db, user["email"], f"employee.asset_{outcome}", asset, employee_snapshot(asset), None)
     db.commit()
     return {"asset_code": asset.asset_code, "status": outcome}
 

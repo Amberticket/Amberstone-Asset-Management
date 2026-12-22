@@ -107,10 +107,13 @@ def create_repair(
         created_by=user["email"],
         status="open",
     )
+    previous_status = asset.status
     asset.status = "repair"
     db.add(repair)
+    write_audit(db, user["email"], "asset.status_changed", "asset", asset.id,
+                {"status": previous_status}, {"status": asset.status, "asset_code": asset.asset_code})
     write_audit(db, user["email"], "asset.repair_opened", "repair", repair.id,
-                None, {"asset_id": asset_id, "status": "open"})
+                None, {"asset_id": asset_id, "asset_code": asset.asset_code, "status": "open", "issue_description": repair.issue_description, "vendor_name": repair.vendor_name, "estimated_cost": repair.estimated_cost})
     db.commit()
     db.refresh(repair)
     return repair
@@ -139,7 +142,11 @@ def update_repair(
             Repair.status.in_(("open", "in_progress")),
         ))
         if asset and asset.status.lower() == "repair" and other_open_repair is None:
+            previous_asset_status = asset.status
             asset.status = "stock"
+            write_audit(db, user["email"], "asset.status_changed", "asset", asset.id,
+                        {"status": previous_asset_status, "asset_code": asset.asset_code},
+                        {"status": asset.status, "asset_code": asset.asset_code})
     write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before,
                 {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes})
     db.commit()
@@ -175,19 +182,50 @@ def warranty_records(
 @router.get("/api/audit-events")
 def audit_events(
     entity_id: str | None = None,
+    entity_type: str | None = None,
+    action: str | None = None,
+    actor: str | None = None,
+    search: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
     limit: int = Query(default=200, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
-    _user: dict[str, str] = Depends(require_roles("global_admin")),
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
 ):
+    """Read-only, role-protected audit history with searchable before/after snapshots."""
     query = select(AuditEvent)
     if entity_id:
         query = query.where(AuditEvent.entity_id == entity_id)
-    events = db.scalars(query.order_by(AuditEvent.created_at.desc()).limit(limit)).all()
+    if entity_type:
+        query = query.where(AuditEvent.entity_type == entity_type.strip().lower())
+    if action:
+        query = query.where(AuditEvent.action.ilike(f"%{action.strip()}%"))
+    if actor:
+        query = query.where(AuditEvent.actor_email.ilike(f"%{actor.strip()}%"))
+    if date_from:
+        query = query.where(AuditEvent.created_at >= date_from)
+    if date_to:
+        query = query.where(AuditEvent.created_at <= date_to)
+    if search:
+        term = f"%{search.strip()}%"
+        query = query.where(
+            AuditEvent.actor_email.ilike(term)
+            | AuditEvent.action.ilike(term)
+            | AuditEvent.entity_id.ilike(term)
+            | AuditEvent.before_json.ilike(term)
+            | AuditEvent.after_json.ilike(term)
+        )
+    events = db.scalars(
+        query.order_by(AuditEvent.created_at.desc()).offset(offset).limit(limit)
+    ).all()
     return [{
         "id": event.id,
         "actor_email": event.actor_email,
         "action": event.action,
         "entity_type": event.entity_type,
         "entity_id": event.entity_id,
+        "before": __import__("json").loads(event.before_json) if event.before_json else None,
+        "after": __import__("json").loads(event.after_json) if event.after_json else None,
         "created_at": event.created_at,
     } for event in events]

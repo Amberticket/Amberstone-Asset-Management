@@ -1,8 +1,9 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { Box, BrainCircuit, FileSpreadsheet, Search, Sparkles } from "lucide-react";
+import { Box, BrainCircuit, Search, Sparkles } from "lucide-react";
 import { apiFetch } from "./api";
+import ExcelReconciliation from "./ExcelReconciliation";
 import type { AssetRecord } from "./api";
 
 type ToolSection = "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
@@ -40,12 +41,13 @@ export default function AdminAssetTools({ section, instance, account }: {
     "3D Asset Explorer": "Explore a model-specific 3D representation only when the exact product identity and a suitable model are verified.",
   };
 
-  const Icon = section === "Asset Intelligence" ? BrainCircuit : section === "Excel Reconciliation" ? FileSpreadsheet : section === "Technical Asset Profile" ? Sparkles : Box;
+  const Icon = section === "Asset Intelligence" ? BrainCircuit : section === "Technical Asset Profile" ? Sparkles : Box;
+
+  if (section === "Excel Reconciliation") return <ExcelReconciliation instance={instance} account={account} />;
 
   return <section className="admin-tools-panel">
     <div className="admin-tool-heading"><div className="admin-tool-icon"><Icon size={22}/></div><div><h2>{section}</h2><p>{descriptions[section]}</p></div></div>
     {section === "3D Asset Explorer" ? <div className="admin-tool-placeholder"><Box size={34}/><h3>Model-specific 3D view</h3><p>No 3D model is published yet. A model will be shown only after the exact make/model is matched against the Excel source and a suitable verified 3D asset is available. Generic visuals will be labelled illustrative.</p></div> :
-      section === "Excel Reconciliation" ? <div className="admin-tool-placeholder"><FileSpreadsheet size={34}/><h3>Source-first reconciliation</h3><p>Use the SharePoint Excel Import preview and Reconciliation Alerts workspaces to identify missing and duplicate serial numbers. Manufacturer comparison will be added as a separate reviewed layer; source workbook values remain unchanged.</p></div> :
       <><form className="admin-tool-search" onSubmit={lookupAsset}><label>Major Asset ID<input value={assetCode} onChange={e => setAssetCode(e.target.value.toUpperCase())} placeholder="e.g. LAP-0001" required /></label><button className="primary-button" disabled={loading}><Search size={14}/>{loading ? "Searching…" : "Find asset"}</button></form>
       {error && <div className="error-banner">{error}</div>}
       {asset && <div className="technical-profile">

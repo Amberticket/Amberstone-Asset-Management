@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from json import dumps
 from uuid import uuid4
 
@@ -50,6 +51,85 @@ def excel_import_preview(
         raise HTTPException(status_code=502, detail=f"SharePoint workbook preview failed: {exc}") from exc
 
 
+@router.get("/excel/reconciliation")
+def excel_reconciliation(
+    db: Session = Depends(get_db),
+    _user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    """Compare SharePoint workbook rows with imported source records without changing either."""
+    try:
+        workbook_bytes = fetch_sharepoint_workbook()
+        preview = preview_workbook(workbook_bytes)
+        rows, digest = read_asset_rows(workbook_bytes)
+        valid_rows = [row for row in rows if "unsupported_category" not in row]
+        source_keys = {row["source_key"] for row in valid_rows}
+        fields = (
+            "category", "status", "make", "model", "serial_number", "desktop_name",
+            "operating_system", "encryption", "specification", "assigned_employee_name",
+            "assigned_employee_id", "assigned_employee_email", "location", "department",
+            "vendor_name", "purchase_date", "warranty_expiry", "notes",
+        )
+        new_rows = []
+        changed_rows = []
+        unchanged = 0
+        for row in valid_rows:
+            existing = db.scalar(select(Asset).where(Asset.source_key == row["source_key"]))
+            if existing is None:
+                new_rows.append({
+                    "row_number": row["row_number"],
+                    "source_key": row["source_key"],
+                    "category": row["category"],
+                    "make": row["make"],
+                    "model": row["model"],
+                    "serial_number": row["serial_number"],
+                    "status": row["status"],
+                    "reason": "No imported source record matches this workbook row.",
+                })
+                continue
+            differences = {}
+            for field in fields:
+                source_value = row.get(field)
+                current_value = getattr(existing, field)
+                if isinstance(source_value, (date, datetime)):
+                    source_value = source_value.isoformat()
+                if isinstance(current_value, (date, datetime)):
+                    current_value = current_value.isoformat()
+                if source_value != current_value:
+                    differences[field] = {"workbook": source_value, "portal": current_value}
+            if differences:
+                changed_rows.append({
+                    "row_number": row["row_number"],
+                    "asset_code": existing.asset_code,
+                    "source_key": row["source_key"],
+                    "differences": differences,
+                })
+            else:
+                unchanged += 1
+
+        existing_source_assets = db.scalars(
+            select(Asset).where(Asset.source_key.is_not(None))
+        ).all()
+        absent_from_workbook = [
+            {"asset_code": asset.asset_code, "source_key": asset.source_key}
+            for asset in existing_source_assets if asset.source_key not in source_keys
+        ]
+        return {
+            "workbook_sha256": digest,
+            "workbook_rows": len(valid_rows),
+            "new_rows": new_rows,
+            "changed_rows": changed_rows,
+            "unchanged_rows": unchanged,
+            "portal_source_rows_absent_from_workbook": absent_from_workbook,
+            "unsupported_category_rows": preview["unsupported_category_rows"],
+            "missing_required_serial_rows": preview["missing_required_serial_rows"],
+            "duplicate_serial_groups": preview["duplicate_serial_groups"],
+            "read_only": True,
+            "changes_committed": False,
+        }
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Excel reconciliation failed: {exc}") from exc
+
+
 @router.post("/excel/commit")
 def excel_import_commit(
     payload: ExcelImportCommit,
@@ -87,6 +167,11 @@ def excel_import_commit(
                     if field != "source_key":
                         setattr(existing, field, value)
                 audit_import(db, user["email"], "asset.excel_source_updated", existing, before, asset_snapshot(existing))
+                employee_fields = ("assigned_employee_name", "assigned_employee_id", "assigned_employee_email", "department")
+                employee_before = {key: before.get(key) for key in employee_fields}
+                employee_after = {key: getattr(existing, key) for key in employee_fields}
+                if employee_before != employee_after and (any(employee_before.values()) or any(employee_after.values())):
+                    db.add(AuditEvent(id=str(uuid4()), actor_email=user["email"], action="employee.excel_source_updated", entity_type="employee", entity_id=existing.id, before_json=dumps(employee_before, default=str), after_json=dumps(employee_after, default=str)))
                 updated += 1
             else:
                 asset_code = next_asset_code(db, row["category"])
@@ -97,6 +182,9 @@ def excel_import_commit(
                 )
                 db.add(asset)
                 audit_import(db, user["email"], "asset.excel_source_created", asset, None, asset_snapshot(asset))
+                if any((asset.assigned_employee_name, asset.assigned_employee_id, asset.assigned_employee_email)):
+                    employee_after = {key: getattr(asset, key) for key in ("assigned_employee_name", "assigned_employee_id", "assigned_employee_email", "department")}
+                    db.add(AuditEvent(id=str(uuid4()), actor_email=user["email"], action="employee.excel_source_created", entity_type="employee", entity_id=asset.id, before_json=None, after_json=dumps(employee_after, default=str)))
                 created += 1
 
         import_event_id = str(uuid4())
