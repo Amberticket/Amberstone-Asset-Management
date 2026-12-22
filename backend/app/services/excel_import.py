@@ -5,6 +5,7 @@ from datetime import date, datetime
 from hashlib import sha256
 from io import BytesIO
 import json
+import re
 from typing import Any
 
 import httpx
@@ -34,6 +35,14 @@ HEADER_MAP = {
     "expires": "warranty_expiry",
     "description": "notes",
 }
+
+LEGACY_ASSIGNMENT_HEADERS = ("1st assigned", "2nd assigned", "3rd assigned")
+REDACTED_VALUE = "[REDACTED: possible credentials removed]"
+CREDENTIAL_MARKERS = re.compile(
+    r"(?i)\\b(?:password|passw(?:o|0)?rd|passwd|pwd|passcode|"
+    r"recovery\\s+(?:answer|code|key)|account\\s+(?:login|password|info|credentials?)|"
+    r"login\\s+(?:pass(?:word)?|credential)|access\\s+token|api\\s+key|secret)\\b"
+)
 
 SUPPORTED_CATEGORIES = {
     "laptop": "Laptop",
@@ -82,6 +91,18 @@ def _text(value: Any) -> str | None:
     return str(value).strip() or None
 
 
+def _sanitize_cell(header: str, value: Any) -> Any:
+    """Remove possible secrets before any workbook value is persisted."""
+    if not isinstance(value, str):
+        return value
+    normalized_header = header.strip().lower()
+    if any(marker in normalized_header for marker in ("password", "passwd", "secret", "token", "recovery answer")):
+        return REDACTED_VALUE if value.strip() else value
+    if CREDENTIAL_MARKERS.search(value):
+        return REDACTED_VALUE
+    return value
+
+
 def _date(value: Any) -> date | None:
     if isinstance(value, datetime):
         return value.date()
@@ -114,7 +135,7 @@ def read_asset_rows(workbook_bytes: bytes) -> tuple[list[dict[str, Any]], str]:
                 continue
 
             raw_row = {
-                headers[index]: value
+                headers[index]: _sanitize_cell(headers[index], value)
                 for index, value in enumerate(values)
                 if index < len(headers) and headers[index]
             }
@@ -131,6 +152,23 @@ def read_asset_rows(workbook_bytes: bytes) -> tuple[list[dict[str, Any]], str]:
                     "raw_row": raw_row,
                 })
                 continue
+
+            legacy_history = [
+                {"source_column": header, "employee": _text(raw_row.get(header))}
+                for header in LEGACY_ASSIGNMENT_HEADERS
+                if _text(raw_row.get(header))
+            ]
+            description = _text(mapped.get("notes"))
+            notes_parts = [description] if description else []
+            if legacy_history:
+                notes_parts.append(
+                    "Legacy assignment history (dates not present in source): "
+                    + "; ".join(
+                        f"{item['source_column'].title()}: {item['employee']}"
+                        for item in legacy_history
+                    )
+                )
+            safe_notes = " | ".join(notes_parts) or None
 
             normalized = {
                 "source_key": f"{worksheet.title}:{row_number}",
@@ -151,7 +189,7 @@ def read_asset_rows(workbook_bytes: bytes) -> tuple[list[dict[str, Any]], str]:
                 "vendor_name": _text(mapped.get("vendor_name")),
                 "purchase_date": _date(mapped.get("purchase_date")),
                 "warranty_expiry": _date(mapped.get("warranty_expiry")),
-                "notes": _text(mapped.get("notes")),
+                "notes": safe_notes,
                 "name": (
                     _text(mapped.get("device_name"))
                     or " ".join(part for part in (
@@ -200,6 +238,16 @@ def preview_workbook(workbook_bytes: bytes) -> dict[str, Any]:
         {"row_number": row["row_number"], "category": row["unsupported_category"]}
         for row in rows if "unsupported_category" in row
     ]
+    redacted_description_rows = [
+        row["row_number"] for row in valid_rows
+        if REDACTED_VALUE in (row.get("notes") or "")
+    ]
+    legacy_history_rows = [
+        row["row_number"] for row in valid_rows
+        if any(f'"{header}"' in row["source_raw_json"] and
+               json.loads(row["source_raw_json"]).get(header)
+               for header in LEGACY_ASSIGNMENT_HEADERS)
+    ]
     return {
         "workbook_sha256": digest,
         "asset_rows": len(valid_rows),
@@ -213,6 +261,8 @@ def preview_workbook(workbook_bytes: bytes) -> dict[str, Any]:
             {"serial_number": serial, "row_numbers": row_numbers, "count": len(row_numbers)}
             for serial, row_numbers in duplicate_groups.items()
         ],
+        "redacted_description_rows": redacted_description_rows,
+        "legacy_assignment_history_rows": legacy_history_rows,
         "unsupported_category_rows": unsupported,
         "will_not_delete_existing_assets": True,
         "source_workbook_is_read_only": True,
