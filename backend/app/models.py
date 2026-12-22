@@ -40,7 +40,7 @@ class Asset(Base):
     assigned_employee_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
     assigned_employee_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
-    source_key: Mapped[str | None] = mapped_column(String(240), nullable=True, unique=True)
+    source_key: Mapped[str | None] = mapped_column(String(240), nullable=True, index=True)
     source_fingerprint: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
