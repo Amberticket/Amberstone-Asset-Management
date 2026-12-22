@@ -1,0 +1,130 @@
+from json import dumps
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..models import Asset, AuditEvent
+from ..schemas import ExcelImportCommit
+from ..security import require_roles
+from ..services.asset_ids import next_asset_code
+from ..services.excel_import import fetch_sharepoint_workbook, preview_workbook, read_asset_rows
+
+router = APIRouter(prefix="/api/admin/imports", tags=["Excel import"])
+
+
+def audit_import(db: Session, actor: str, action: str, asset: Asset, before: dict | None, after: dict | None) -> None:
+    db.add(AuditEvent(
+        id=str(uuid4()),
+        actor_email=actor,
+        action=action,
+        entity_type="asset",
+        entity_id=asset.id,
+        before_json=dumps(before, default=str) if before is not None else None,
+        after_json=dumps(after, default=str) if after is not None else None,
+    ))
+
+
+def asset_snapshot(asset: Asset) -> dict:
+    fields = (
+        "asset_code", "name", "category", "sub_category", "make", "model",
+        "serial_number", "desktop_name", "operating_system", "encryption",
+        "specification", "status", "purchase_date", "warranty_expiry",
+        "vendor_name", "location", "department", "assigned_employee_name",
+        "assigned_employee_id", "assigned_employee_email", "notes",
+        "source_key", "source_fingerprint",
+    )
+    return {field: getattr(asset, field) for field in fields}
+
+
+@router.get("/excel/preview")
+def excel_import_preview(
+    _user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    try:
+        workbook_bytes = fetch_sharepoint_workbook()
+        return preview_workbook(workbook_bytes)
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"SharePoint workbook preview failed: {exc}") from exc
+
+
+@router.post("/excel/commit")
+def excel_import_commit(
+    payload: ExcelImportCommit,
+    db: Session = Depends(get_db),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+):
+    try:
+        workbook_bytes = fetch_sharepoint_workbook()
+        preview = preview_workbook(workbook_bytes)
+        if preview["workbook_sha256"] != payload.expected_workbook_sha256:
+            raise HTTPException(status_code=409, detail="The SharePoint workbook changed after preview. Run preview again.")
+        if preview["asset_rows"] != payload.expected_asset_rows:
+            raise HTTPException(status_code=409, detail="The workbook asset row count changed after preview. Run preview again.")
+
+        rows, digest = read_asset_rows(workbook_bytes)
+        valid_rows = [row for row in rows if "unsupported_category" not in row]
+        created = updated = unchanged = 0
+
+        for row in valid_rows:
+            source_key = row["source_key"]
+            existing = db.scalar(select(Asset).where(Asset.source_key == source_key))
+            if existing is not None and existing.source_fingerprint == row["source_fingerprint"]:
+                unchanged += 1
+                continue
+
+            values = {key: value for key, value in row.items() if key != "row_number"}
+            if existing is not None:
+                before = asset_snapshot(existing)
+                for field, value in values.items():
+                    if field != "source_key":
+                        setattr(existing, field, value)
+                audit_import(db, user["email"], "asset.excel_source_updated", existing, before, asset_snapshot(existing))
+                updated += 1
+            else:
+                asset_code = next_asset_code(db, row["category"])
+                asset = Asset(
+                    id=str(uuid4()),
+                    asset_code=asset_code,
+                    **values,
+                )
+                db.add(asset)
+                audit_import(db, user["email"], "asset.excel_source_created", asset, None, asset_snapshot(asset))
+                created += 1
+
+        import_event_id = str(uuid4())
+        db.add(AuditEvent(
+            id=import_event_id,
+            actor_email=user["email"],
+            action="excel.import_completed",
+            entity_type="excel_import",
+            entity_id=import_event_id,
+            before_json=None,
+            after_json=dumps({
+                "workbook_sha256": digest,
+                "asset_rows": len(valid_rows),
+                "created": created,
+                "updated": updated,
+                "unchanged": unchanged,
+                "unsupported_category_rows": len(rows) - len(valid_rows),
+            }),
+        ))
+        db.commit()
+        return {
+            "status": "completed",
+            "workbook_sha256": digest,
+            "asset_rows": len(valid_rows),
+            "created": created,
+            "updated": updated,
+            "unchanged": unchanged,
+            "unsupported_category_rows": len(rows) - len(valid_rows),
+            "existing_assets_deleted": 0,
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=502, detail=f"Excel import failed; no changes were committed: {exc}") from exc
