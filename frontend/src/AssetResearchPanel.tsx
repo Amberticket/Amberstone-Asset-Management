@@ -14,7 +14,6 @@ const officialPortals:Record<string,string> = {
   xerox:"https://www.xerox.com/en-in/support", logitech:"https://support.logi.com",
 };
 
-type SourceSuggestion={title:string;url:string;note:string};
 const exactSources:Array<{test:RegExp;title:string;url:string;note:string}>=[
  {test:/inspiron 14.?5440/i,title:"Dell Inspiron 14 5440 — Ports and Specifications",url:"https://www.dell.com/support/kbdoc/en-gn/000222516/dell-inspiron-14-5440-usage-and-troubleshooting-guide",note:"Dell technical specifications; verify the exact service-tag configuration."},
  {test:/inspiron 15 3530/i,title:"Dell Inspiron 15 3530 — Official Product Support",url:"https://www.dell.com/support/product-details/en-us/product/inspiron-15-3530-laptop",note:"Official manuals and model-specific 3D guides; confirm configuration by service tag."},
