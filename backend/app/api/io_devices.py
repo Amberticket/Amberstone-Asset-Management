@@ -94,15 +94,17 @@ def assign_io_device(
     ))
     if active:
         raise HTTPException(status_code=409, detail="This I/O device already has an active assignment.")
-    if payload.major_asset_id:
-        major_asset = db.get(Asset, payload.major_asset_id)
+    linked_asset_id = None
+    if payload.major_asset_code:
+        major_asset = db.scalar(select(Asset).where(Asset.asset_code == payload.major_asset_code.strip()))
         if major_asset is None:
-            raise HTTPException(status_code=404, detail="Linked major asset not found.")
+            raise HTTPException(status_code=404, detail="Linked major Asset ID not found.")
+        linked_asset_id = major_asset.id
 
     assignment = IODeviceAssignment(
         id=str(uuid4()),
         io_device_id=device_id,
-        major_asset_id=payload.major_asset_id,
+        major_asset_id=linked_asset_id,
         employee_name=payload.employee_name,
         employee_id=payload.employee_id,
         employee_email=payload.employee_email,
@@ -116,7 +118,7 @@ def assign_io_device(
         "employee_name": payload.employee_name,
         "employee_id": payload.employee_id,
         "employee_email": payload.employee_email,
-        "major_asset_id": payload.major_asset_id,
+        "major_asset_id": linked_asset_id,
     })
     db.commit()
     return {"assignment_id": assignment.id, "asset_id": device.asset_code, "status": "assigned"}
@@ -159,13 +161,15 @@ def print_asset_form(
 ):
     asset = db.get(Asset, major_asset_id)
     if asset is None:
+        asset = db.scalar(select(Asset).where(Asset.asset_code == major_asset_id))
+    if asset is None:
         raise HTTPException(status_code=404, detail="Major asset not found.")
 
     assignments = db.execute(
         select(IODeviceAssignment, IODevice)
         .join(IODevice, IODevice.id == IODeviceAssignment.io_device_id)
         .where(
-            IODeviceAssignment.major_asset_id == major_asset_id,
+            IODeviceAssignment.major_asset_id == asset.id,
             IODeviceAssignment.status == "active",
         )
         .order_by(IODevice.device_category, IODevice.asset_code)
