@@ -143,7 +143,7 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
     {showForm && isAdmin && <form className="register-form" onSubmit={saveAsset}>
       <h3>{editing ? `Edit ${editing.asset_code}` : "Register major asset"}</h3>
       <div className="register-form-grid">
-        <label>Category<select value={category} onChange={e => setCategory(e.target.value as MajorCategory)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
+        <label>Category<select value={category} disabled={Boolean(editing)} onChange={e => setCategory(e.target.value as MajorCategory)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
         <label>Asset name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Dell Latitude Laptop" /></label>
         <label>Make<input value={make} onChange={e => setMake(e.target.value)} /></label>
         <label>Model<input value={model} onChange={e => setModel(e.target.value)} /></label>
