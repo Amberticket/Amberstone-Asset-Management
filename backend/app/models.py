@@ -28,6 +28,8 @@ class Asset(Base):
     model: Mapped[str | None] = mapped_column(String(160), nullable=True)
     serial_number: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
     desktop_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    operating_system: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    encryption: Mapped[str | None] = mapped_column(String(80), nullable=True)
     specification: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(40), default="stock", index=True)
     purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
@@ -42,6 +44,7 @@ class Asset(Base):
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_key: Mapped[str | None] = mapped_column(String(240), nullable=True, index=True)
     source_fingerprint: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_raw_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
