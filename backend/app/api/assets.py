@@ -87,7 +87,7 @@ def list_assets(
         else:
             query = query.where(func.lower(Asset.category) == category_key)
     if asset_status:
-        query = query.where(Asset.status == asset_status)
+        query = query.where(func.lower(Asset.status) == asset_status.strip().lower())
     if search:
         term = f"%{search.strip()}%"
         query = query.where(or_(
