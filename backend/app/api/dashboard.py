@@ -89,6 +89,7 @@ def dashboard_summary(
             ("printer/scanner", "printer", "printers", "scanner"),
             printer_subcategory=True,
         ),
+        "Phone": category_count(db, ("phone",)),
     }
     return {
         "total_assets": total,
