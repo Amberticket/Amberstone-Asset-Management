@@ -36,6 +36,10 @@ const categories: { label: Category; icon: typeof Laptop; description: string }[
 export default function App() {
   const { instance, accounts } = useMsal();
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
+  const [assetRows, setAssetRows] = useState<AssetRecord[]>([]);
+  const [assetLoading, setAssetLoading] = useState(false);
+  const [assetError, setAssetError] = useState("");
   const [section, setSection] = useState<Section>("Dashboard");
   const [category, setCategory] = useState<Category | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -46,13 +50,37 @@ export default function App() {
   const isAdmin = user?.role === "global_admin";
 
   useEffect(() => {
-    if (!account) { setLoading(false); return; }
+    let active = true;
+    if (!account) { setLoading(false); return () => { active = false; }; }
     instance.setActiveAccount(account);
     apiFetch<CurrentUser>(instance, account, "/me")
-      .then(setUser)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
+      .then(async (me) => {
+        if (!active) return;
+        setUser(me);
+        try {
+          const data = await apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary");
+          if (active) setSummary(data);
+        } catch (e) {
+          if (active) setError((e as Error).message);
+        }
+      })
+      .catch((e: Error) => { if (active) setError(e.message); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [account, instance]);
+
+  useEffect(() => {
+    let active = true;
+    if (!account || !user || !category) return () => { active = false; };
+    setAssetLoading(true);
+    setAssetError("");
+    const query = `/api/assets?category=${encodeURIComponent(category)}&limit=200`;
+    apiFetch<AssetRecord[]>(instance, account, query)
+      .then((rows) => { if (active) setAssetRows(rows); })
+      .catch((e: Error) => { if (active) setAssetError(e.message); })
+      .finally(() => { if (active) setAssetLoading(false); });
+    return () => { active = false; };
+  }, [category, account, instance, user]);
 
   const title = useMemo(() => category ? `${category} Assets` : section, [category, section]);
 
@@ -102,22 +130,27 @@ export default function App() {
 
           {section === "Dashboard" && !category ? <>
             <div className="stat-grid">
-              <Stat icon={Boxes} label="Total Assets" />
-              <Stat icon={BriefcaseBusiness} label="Assigned Assets" />
-              <Stat icon={PackageCheck} label="Available Stock" />
-              <Stat icon={Wrench} label="Under Repair" />
+              <Stat icon={Boxes} label="Total Assets" value={summary?.total_assets ?? "—"} />
+              <Stat icon={BriefcaseBusiness} label="Assigned Assets" value={summary?.assigned_assets ?? "—"} />
+              <Stat icon={PackageCheck} label="Available Stock" value={summary?.available_stock ?? "—"} />
+              <Stat icon={Wrench} label="Under Repair" value={summary?.under_repair ?? "—"} />
             </div>
             <div className="section-heading"><div><h2>Asset categories</h2><p>Select a category to explore its asset register and analytics.</p></div><span className="section-tag">4 CATEGORIES</span></div>
             <div className="category-grid">{categories.map(item => <button className="category-card" key={item.label} onClick={() => setCategory(item.label)}>
               <div className="category-icon"><item.icon size={24}/></div><div className="category-copy"><h3>{item.label}</h3><p>{item.description}</p></div><div className="category-arrow">↗</div>
-              <div className="category-count">— <span>registered assets</span></div>
+              <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
             </button>)}</div>
             <div className="analytics-placeholder"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Asset analytics</h3><p>Power BI reports will be connected here with interactive category filters.</p></div><span>POWER BI</span></div>
-          </> : <div className="content-placeholder">
-            <div className="placeholder-icon">{category ? <Laptop size={25}/> : <ClipboardList size={25}/>}</div>
-            <h2>{category ? `${category} register` : section}</h2>
-            <p>{category ? "The filtered asset register and category analytics will appear here once the secure data API is connected." : "This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented."}</p>
-            {category && <button className="secondary-button" onClick={() => setCategory(null)}>Back to overview</button>}
+          </> : category ? <section className="asset-list-panel">
+            <div className="asset-list-heading"><div><h2>{category} register</h2><p>Filtered records from the verified asset database.</p></div><button className="secondary-button" onClick={() => setCategory(null)}>Back to overview</button></div>
+            {assetLoading ? <div className="table-message">Loading asset records…</div> : assetError ? <div className="table-message error-text">{assetError}</div> : assetRows.length === 0 ? <div className="table-message">No asset records are available in this category.</div> :
+              <div className="table-scroll"><table className="asset-table"><thead><tr><th>ASSET ID</th><th>ASSET</th><th>STATUS</th><th>ASSIGNED TO</th><th>DEPARTMENT</th><th>LOCATION</th></tr></thead><tbody>
+                {assetRows.map((asset) => <tr key={asset.id}><td className="asset-code">{asset.asset_code}</td><td><b>{asset.name}</b><span>{[asset.make, asset.model].filter(Boolean).join(" ")}</span></td><td><span className={`status-pill status-${asset.status.toLowerCase().replaceAll(" ","-")}`}>{asset.status.replaceAll("_"," ")}</span></td><td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.department || "—"}</td><td>{asset.location || "—"}</td></tr>)}
+              </tbody></table></div>}
+          </section> : <div className="content-placeholder">
+            <div className="placeholder-icon"><ClipboardList size={25}/></div>
+            <h2>{section}</h2>
+            <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
           </div>}
           <footer className="page-footer"><span>AMBERSTONE PROPERTIES</span><span>Confidential • Internal Use Only</span></footer>
         </>}
@@ -126,6 +159,6 @@ export default function App() {
   </div>;
 }
 
-function Stat({ icon: Icon, label }: { icon: typeof Boxes; label: string }) {
-  return <div className="stat-card"><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><strong>—</strong><div className="stat-foot">Awaiting verified asset data</div></div>;
+function Stat({ icon: Icon, label, value }: { icon: typeof Boxes; label: string; value: string | number }) {
+  return <div className="stat-card"><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><strong>{value}</strong><div className="stat-foot">Awaiting verified asset data</div></div>;
 }
