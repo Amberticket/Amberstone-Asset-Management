@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     powerbi_workspace_id: str = ""
     powerbi_report_id: str = ""
     azure_managed_identity_client_id: str = ""
+    asset_model_storage_host: str = ""
 
     @property
     def allowed_origins(self) -> list[str]:
