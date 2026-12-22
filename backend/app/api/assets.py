@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from json import dumps
 from uuid import uuid4
 
@@ -6,8 +7,8 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Asset, AuditEvent
-from ..schemas import AssetCreate, AssetRead, AssetUpdate
+from ..models import Asset, Assignment, AuditEvent
+from ..schemas import AssetCreate, AssetRead, AssetUpdate, AssignmentCreate
 from ..security import READ_ROLES, require_roles
 from ..services.asset_ids import next_asset_code
 
@@ -130,3 +131,94 @@ def update_asset(
     db.commit()
     db.refresh(asset)
     return asset
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+@router.post("/{asset_id}/assign", status_code=status.HTTP_201_CREATED)
+def assign_asset(
+    asset_id: str,
+    payload: AssignmentCreate,
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+    db: Session = Depends(get_db),
+):
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    active = db.scalar(select(Assignment).where(
+        Assignment.asset_id == asset_id,
+        Assignment.status == "active",
+    ))
+    if active:
+        raise HTTPException(status_code=409, detail="This asset already has an active assignment.")
+
+    before = snapshot(asset)
+    assignment = Assignment(
+        id=str(uuid4()),
+        asset_id=asset_id,
+        employee_name=payload.employee_name,
+        employee_id=payload.employee_id,
+        employee_email=payload.employee_email,
+        department=payload.department,
+        assigned_by=user["email"],
+        notes=payload.notes,
+        status="active",
+    )
+    asset.assigned_employee_name = payload.employee_name
+    asset.assigned_employee_id = payload.employee_id
+    asset.assigned_employee_email = payload.employee_email
+    asset.department = payload.department or asset.department
+    asset.status = "active"
+    db.add(assignment)
+    write_audit(db, user["email"], "asset.assigned", asset, before, snapshot(asset))
+    db.commit()
+    return {"assignment_id": assignment.id, "asset_code": asset.asset_code, "status": "assigned"}
+
+
+def close_assignment(
+    asset_id: str,
+    outcome: str,
+    user: dict[str, str],
+    db: Session,
+):
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    assignment = db.scalar(select(Assignment).where(
+        Assignment.asset_id == asset_id,
+        Assignment.status == "active",
+    ).order_by(Assignment.assigned_at.desc()))
+    if assignment is None:
+        raise HTTPException(status_code=409, detail="This asset has no active assignment.")
+
+    before = snapshot(asset)
+    assignment.status = outcome
+    assignment.returned_at = utc_now()
+    assignment.returned_by = user["email"]
+    asset.assigned_employee_name = None
+    asset.assigned_employee_id = None
+    asset.assigned_employee_email = None
+    asset.status = "stock"
+    write_audit(db, user["email"], f"asset.{outcome}", asset, before, snapshot(asset))
+    db.commit()
+    return {"asset_code": asset.asset_code, "status": outcome}
+
+
+@router.post("/{asset_id}/return")
+def return_asset(
+    asset_id: str,
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+    db: Session = Depends(get_db),
+):
+    return close_assignment(asset_id, "returned", user, db)
+
+
+@router.post("/{asset_id}/surrender")
+def surrender_asset(
+    asset_id: str,
+    user: dict[str, str] = Depends(require_roles("global_admin")),
+    db: Session = Depends(get_db),
+):
+    return close_assignment(asset_id, "surrendered", user, db)
