@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from typing import Any
 
@@ -8,6 +9,7 @@ from jwt import PyJWKClient
 
 from .config import get_settings
 
+logger = logging.getLogger(__name__)
 bearer = HTTPBearer(auto_error=False)
 
 ROLE_MAP = {
@@ -18,10 +20,11 @@ ROLE_MAP = {
 
 
 @lru_cache
-def jwks_client() -> PyJWKClient:
+def jwks_client(token_version: str) -> PyJWKClient:
     settings = get_settings()
+    endpoint = "discovery/keys" if token_version == "1.0" else "discovery/v2.0/keys"
     return PyJWKClient(
-        f"https://login.microsoftonline.com/{settings.entra_tenant_id}/discovery/v2.0/keys",
+        f"https://login.microsoftonline.com/{settings.entra_tenant_id}/{endpoint}",
         cache_keys=True,
     )
 
@@ -34,6 +37,37 @@ def _unauthorized() -> HTTPException:
     )
 
 
+def _token_profile(token: str) -> tuple[str, str, str]:
+    """Select the correct issuer, audience and signing-key endpoint for this API token."""
+    settings = get_settings()
+    unverified = jwt.decode(
+        token,
+        options={"verify_signature": False, "verify_exp": False, "verify_aud": False},
+    )
+    version = unverified.get("ver")
+    configured_audience = settings.entra_api_audience.rstrip("/")
+    if configured_audience.startswith("api://"):
+        audience_v1 = configured_audience
+        audience_v2 = configured_audience.removeprefix("api://")
+    else:
+        audience_v1 = f"api://{configured_audience}"
+        audience_v2 = configured_audience
+
+    if version == "1.0":
+        return (
+            f"https://sts.windows.net/{settings.entra_tenant_id}/",
+            audience_v1,
+            "1.0",
+        )
+    if version == "2.0":
+        return (
+            f"https://login.microsoftonline.com/{settings.entra_tenant_id}/v2.0",
+            audience_v2,
+            "2.0",
+        )
+    raise _unauthorized()
+
+
 async def current_claims(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
 ) -> dict[str, Any]:
@@ -42,21 +76,31 @@ async def current_claims(
 
     settings = get_settings()
     try:
-        signing_key = jwks_client().get_signing_key_from_jwt(credentials.credentials)
+        issuer, audience, token_version = _token_profile(credentials.credentials)
+        signing_key = jwks_client(token_version).get_signing_key_from_jwt(credentials.credentials)
         claims = jwt.decode(
             credentials.credentials,
             signing_key.key,
             algorithms=["RS256"],
-            audience=settings.entra_api_audience,
-            issuer=f"https://login.microsoftonline.com/{settings.entra_tenant_id}/v2.0",
+            audience=audience,
+            issuer=issuer,
             options={"require": ["exp", "iat", "iss", "aud", "tid"]},
         )
         if claims.get("tid") != settings.entra_tenant_id:
             raise _unauthorized()
+        if "access_as_user" not in claims.get("scp", "").split():
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="The delegated Asset Portal API permission is missing.",
+            )
         return claims
     except HTTPException:
         raise
-    except Exception:
+    except jwt.PyJWTError as error:
+        logger.warning("Microsoft Entra token validation failed (%s).", type(error).__name__)
+        raise _unauthorized()
+    except Exception as error:
+        logger.error("Microsoft Entra authentication failed (%s).", type(error).__name__)
         raise _unauthorized()
 
 
