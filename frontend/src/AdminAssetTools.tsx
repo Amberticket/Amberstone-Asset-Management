@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { Box, BrainCircuit, FileSpreadsheet, Search, Sparkles } from "lucide-react";
 import { apiFetch } from "./api";
+import ExcelReconciliation from "./ExcelReconciliation";
 import type { AssetRecord } from "./api";
 
 type ToolSection = "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
@@ -41,6 +42,8 @@ export default function AdminAssetTools({ section, instance, account }: {
   };
 
   const Icon = section === "Asset Intelligence" ? BrainCircuit : section === "Excel Reconciliation" ? FileSpreadsheet : section === "Technical Asset Profile" ? Sparkles : Box;
+
+  if (section === "Excel Reconciliation") return <ExcelReconciliation instance={instance} account={account} />;
 
   return <section className="admin-tools-panel">
     <div className="admin-tool-heading"><div className="admin-tool-icon"><Icon size={22}/></div><div><h2>{section}</h2><p>{descriptions[section]}</p></div></div>
