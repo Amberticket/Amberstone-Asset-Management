@@ -40,7 +40,12 @@ def build_engine(database_url: str, **engine_options):
         **engine_options,
     )
 
-    if url.get_backend_name() == "mssql" and url.get_driver_name() == "pyodbc":
+    if (
+        url.get_backend_name() == "mssql"
+        and url.get_driver_name() == "pyodbc"
+        and not url.username
+        and not url.password
+    ):
         @event.listens_for(engine, "do_connect")
         def provide_azure_sql_token(dialect, connection_record, cargs, cparams):
             # The pyodbc dialect adds Trusted_Connection when no SQL username
