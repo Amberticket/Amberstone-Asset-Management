@@ -154,7 +154,9 @@ def update_asset(
     employee_before = employee_snapshot(asset)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(asset, field, value)
-    write_audit(db, user["email"], "asset.updated", asset, before, snapshot(asset))
+    after = snapshot(asset)
+    if before != after:
+        write_audit(db, user["email"], "asset.updated", asset, before, after)
     write_employee_audit(db, user["email"], "employee.details_updated", asset, employee_before, employee_snapshot(asset))
     db.commit()
     db.refresh(asset)
