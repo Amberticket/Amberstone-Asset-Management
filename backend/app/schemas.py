@@ -29,7 +29,6 @@ class AssetCreate(BaseModel):
 
 class AssetUpdate(BaseModel):
     name: str | None = None
-    category: str | None = None
     sub_category: str | None = None
     make: str | None = None
     model: str | None = None
