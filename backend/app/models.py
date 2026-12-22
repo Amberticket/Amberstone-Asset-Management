@@ -113,3 +113,10 @@ class AuditEvent(Base):
     after_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     request_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+
+class AssetIdSequence(Base):
+    __tablename__ = "asset_id_sequences"
+
+    prefix: Mapped[str] = mapped_column(String(12), primary_key=True)
+    last_value: Mapped[int] = mapped_column(default=0)
