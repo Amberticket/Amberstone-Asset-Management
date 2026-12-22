@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { Box, BrainCircuit, FileSpreadsheet, Search, Sparkles } from "lucide-react";
 import { apiFetch } from "./api";
@@ -16,7 +17,7 @@ export default function AdminAssetTools({ section, instance, account }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function lookupAsset(event: React.FormEvent) {
+  async function lookupAsset(event: FormEvent) {
     event.preventDefault();
     if (!assetCode.trim()) return;
     setLoading(true); setError(""); setAsset(null);
