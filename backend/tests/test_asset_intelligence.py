@@ -25,3 +25,10 @@ def test_manufacturer_source_rejects_unrecognized_make():
     with pytest.raises(HTTPException) as error:
         official_domain("Unknown Vendor", "https://example.com/spec.pdf")
     assert error.value.status_code == 422
+
+
+def test_component_source_requires_exact_recorded_board_model():
+    url = "https://www.gigabyte.com/in/Motherboard/B560M-DS3H-AC-rev-1x/sp"
+    assert official_domain("Dell", url, "B560M DS3H AC (ASS)") == "www.gigabyte.com"
+    with pytest.raises(HTTPException):
+        official_domain("Dell", url, "Dell Vostro 3681")
