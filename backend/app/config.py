@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     public_asset_base_url: str = ""
     sharepoint_drive_id: str = ""
     sharepoint_item_id: str = ""
+    powerbi_workspace_id: str = ""
+    powerbi_report_id: str = ""
+    azure_managed_identity_client_id: str = ""
 
     @property
     def allowed_origins(self) -> list[str]:
