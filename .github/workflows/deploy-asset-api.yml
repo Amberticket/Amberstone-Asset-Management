@@ -62,6 +62,28 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_SERVICE_NAME"
 
+      - name: Verify browser CORS and API health
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORIGIN="https://polite-tree-05cadb200.5.azurestaticapps.net"
+          BASE="https://$AZURE_APP_SERVICE_NAME.azurewebsites.net"
+          HEADERS="$(mktemp)"
+          curl --fail --silent --show-error -D "$HEADERS" -o /dev/null \
+            -X OPTIONS "$BASE/me" \
+            -H "Origin: $ORIGIN" \
+            -H "Access-Control-Request-Method: GET" \
+            -H "Access-Control-Request-Headers: authorization"
+          if ! grep -iq "access-control-allow-origin: $ORIGIN" "$HEADERS"; then
+            echo "CORS preflight did not allow the deployed Static Web App origin."
+            cat "$HEADERS"
+            exit 1
+          fi
+          echo "CORS preflight allows $ORIGIN"
+          echo "Database readiness response:"
+          curl --silent --show-error "$BASE/ready" || true
+          echo
+
       - name: Verify API health endpoint
         shell: bash
         run: |
