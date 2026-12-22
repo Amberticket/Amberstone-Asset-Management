@@ -7,7 +7,7 @@ import {
   Settings, ShieldCheck, Tablet, Wrench, X,
 } from "lucide-react";
 import { apiFetch } from "./api";
-import type { CurrentUser } from "./api";
+import type { AssetRecord, CurrentUser, DashboardSummary } from "./api";
 import { loginRequest } from "./authConfig";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
