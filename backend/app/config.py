@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173"
     database_url: str = ""
     public_asset_base_url: str = ""
+    sharepoint_drive_id: str = ""
+    sharepoint_item_id: str = ""
 
     @property
     def allowed_origins(self) -> list[str]:
