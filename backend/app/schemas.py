@@ -123,3 +123,11 @@ class IODeviceAssignmentCreate(BaseModel):
     department: str | None = None
     major_asset_id: str | None = None
     notes: str | None = None
+
+
+class AssignmentCreate(BaseModel):
+    employee_name: str = Field(min_length=1, max_length=200)
+    employee_id: str | None = None
+    employee_email: str | None = None
+    department: str | None = None
+    notes: str | None = None
