@@ -18,13 +18,15 @@ import LifecycleWorkspace from "./LifecycleWorkspace";
 import QRVerification from "./QRVerification";
 import AdminAssetTools from "./AdminAssetTools";
 import HistoryWorkspace from "./HistoryWorkspace";
+import UserManagement from "./UserManagement";
 import ReportsWorkspace from "./ReportsWorkspace";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Repairs & Maintenance" | "QR Code Generator" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Import & Export" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Repairs & Maintenance" | "QR Code Generator" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Import & Export" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "User Management";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
+  { label: "User Management", icon: BriefcaseBusiness },
   { label: "Asset Register", icon: Boxes },
   { label: "I/O Devices", icon: Keyboard },
   { label: "Assignments", icon: ClipboardList },
@@ -71,7 +73,7 @@ export default function App() {
   const accountKey = account?.homeAccountId ?? account?.localAccountId ?? account?.username ?? null;
   const accountRef = useRef(account);
   accountRef.current = account;
-  const isAdmin = user?.role === "global_admin";
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => {
     let active = true;
@@ -169,10 +171,10 @@ export default function App() {
 
       {globalSearchOpen && <div className="global-search-scrim" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setGlobalSearchOpen(false); }}><section className="global-search-dialog" role="dialog" aria-modal="true" aria-label="Search assets"><div className="global-search-heading"><div><span className="eyebrow">PORTAL SEARCH</span><h2>Find an asset</h2></div><button className="icon-button" aria-label="Close search" onClick={() => setGlobalSearchOpen(false)}><X size={18}/></button></div><div className="global-search-input"><Search size={17}/><input autoFocus value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} placeholder="Asset ID, serial, make, model or assigned employee" onKeyDown={event => { if (event.key === "Escape") setGlobalSearchOpen(false); }} /></div>{globalSearchError && <div className="error-banner">{globalSearchError}</div>}{globalSearch.trim().length < 2 ? <div className="global-search-hint">Enter at least 2 characters to search the asset register.</div> : globalSearchLoading ? <div className="table-message">Searching assets…</div> : globalSearchRows.length === 0 ? <div className="table-message">No matching assets found.</div> : <div className="global-search-results">{globalSearchRows.map(asset => <button key={asset.id} className="global-search-result" onClick={() => { setAssetRegisterInitialSearch(asset.asset_code); setCategory(null); setSection("Asset Register"); setGlobalSearchOpen(false); }}><span className="asset-code">{asset.asset_code}</span><span className="global-search-result-main"><b>{asset.name}</b><small>{[asset.make, asset.model].filter(Boolean).join(" · ") || asset.category}</small></span><span className="global-search-result-meta">{asset.status}</span></button>)}</div>}</section></div>}
       <div className="page-content">
-        {loading ? <div className="loading-state">Verifying your access…</div> : error ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access could not be verified</h2><p>{error}</p><button className="secondary-button" onClick={() => window.location.reload()}>Try again</button></div> : !user ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access not authorised</h2><p>Your Microsoft account is authenticated, but it does not have an approved Asset Management role.</p></div> : <>
+        {loading ? <div className="loading-state">Verifying your access…</div> : error ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access could not be verified</h2><p>{error}</p><button className="secondary-button" onClick={() => window.location.reload()}>Try again</button></div> : !user ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access not authorised</h2><p>This Microsoft 365 account has not yet been granted Asset Portal access.</p></div> : <>
           <div className="page-heading"><div><div className="eyebrow">AMBERSTONE PROPERTIES <span>•</span> ASSET INTELLIGENCE</div><h1>{title}</h1><p>Manage and understand the organisation’s technology assets.</p></div><div className="heading-date">INTERNAL PORTAL <span>•</span> {new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</div></div>
 
-          {section === "Dashboard" && !category ? <>
+          {section === "User Management" ? <UserManagement instance={instance} account={account} /> : section === "Dashboard" && !category ? <>
             <div className="stat-grid">
               <Stat icon={Boxes} label="Total Assets" value={summary?.total_assets ?? "—"} />
               <Stat icon={BriefcaseBusiness} label="Assigned Assets" value={summary?.assigned_assets ?? "—"} />
