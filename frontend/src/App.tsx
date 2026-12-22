@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import {
-  Activity, AlertTriangle, Boxes, BriefcaseBusiness, Building2, FileSpreadsheet, BrainCircuit, Box, Sparkles,
+  AlertTriangle, Boxes, BriefcaseBusiness, Building2, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
   Keyboard, Laptop, LogOut, Menu, Monitor, PackageCheck, Printer, QrCode, Search,
   Settings, ShieldCheck, Tablet, Wrench, X,
@@ -17,9 +17,10 @@ import ExcelImportManager from "./ExcelImportManager";
 import LifecycleWorkspace from "./LifecycleWorkspace";
 import QRVerification from "./QRVerification";
 import AdminAssetTools from "./AdminAssetTools";
+import HistoryWorkspace from "./HistoryWorkspace";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "Audit Trail" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "Administration";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "History" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "Administration";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
@@ -31,7 +32,7 @@ const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "QR Verification", icon: QrCode },
   { label: "Lifecycle & Warranty", icon: Clock3 },
   { label: "Reports & Power BI", icon: FileBarChart2 },
-  { label: "Audit Trail", icon: Activity },
+  { label: "History", icon: History },
   { label: "Reconciliation Alerts", icon: AlertTriangle },
   { label: "Excel Import", icon: FileSpreadsheet },
   { label: "Asset Intelligence", icon: Sparkles },
@@ -191,7 +192,7 @@ export default function App() {
             <div className="powerbi-chart-grid">
               {["Asset distribution by category","Asset status","Department allocation","Location-wise assets","Purchase history","Brand / manufacturer analysis","Asset age analysis","Assignment analysis","Repair analysis"].map(chart => <div className="powerbi-chart-placeholder" key={chart}><span>POWER BI REPORT</span><h3>{chart}</h3><p>Waiting for the approved Power BI workspace connection.</p></div>)}
             </div>
-          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} initialSearch={assetRegisterInitialSearch} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Verification" ? <QRVerification /> : (section === "Asset Movements" || section === "Repairs & Maintenance" || section === "Lifecycle & Warranty" || section === "Audit Trail") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
+          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} initialSearch={assetRegisterInitialSearch} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Verification" ? <QRVerification /> : section === "History" ? <HistoryWorkspace instance={instance} account={account} /> : (section === "Asset Movements" || section === "Repairs & Maintenance" || section === "Lifecycle & Warranty") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
