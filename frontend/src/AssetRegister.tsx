@@ -186,14 +186,15 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     </div>
     <div className="register-search"><Search size={16}/><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search Asset ID, serial number, make or model" /></div>
     {loading ? <div className="table-message">Loading asset register…</div> : assets.length === 0 ? <div className="table-message">No matching asset records.</div> : <div className="table-scroll"><table className="asset-table">
-      <thead><tr><th>ASSET ID</th><th>CATEGORY</th><th>MAKE / MODEL</th><th>SERIAL NUMBER</th><th>STATUS</th><th>ASSIGNED TO</th><th>LOCATION</th>{isAdmin && <th>ACTIONS</th>}<th>QR</th></tr></thead>
+      <thead><tr><th>ASSET ID</th><th>CATEGORY</th><th>MAKE / MODEL</th><th>SERIAL NUMBER</th><th>STATUS</th><th>ASSIGNED TO</th><th>LOCATION</th>{isAdmin && <th>ACTIONS</th>}<th>HISTORY</th><th>QR</th></tr></thead>
       <tbody>{assets.map(asset => <tr key={asset.id} className={selectedAsset?.id === asset.id ? "asset-row-selected" : ""} onClick={() => setSelectedAsset(selectedAsset?.id === asset.id ? null : asset)}>
         <td className="asset-code">{asset.asset_code}</td><td>{asset.category}</td>
         <td><b>{asset.make || "—"}</b><span>{asset.model || asset.name}</span></td>
         <td>{asset.serial_number || "—"}</td><td><span className="status-pill">{asset.status}</span></td>
         <td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.location || "—"}</td>
-        {isAdmin && <td onClick={e => e.stopPropagation()}><button className="qr-button" title="Edit asset details" onClick={() => startEdit(asset)}><Pencil size={15}/></button><button className="qr-button" title="View asset history" onClick={() => void openAssetHistory(asset)}><History size={15}/></button></td>}
-        <td><button className="qr-button" title="Open printable QR label" onClick={() => printQr(asset)}><QrCode size={16}/></button></td>
+        {isAdmin && <td onClick={e => e.stopPropagation()}><button className="qr-button" title="Edit asset details" onClick={() => startEdit(asset)}><Pencil size={15}/></button></td>}
+        <td onClick={e => e.stopPropagation()}><button className="qr-button" title="View asset history" onClick={() => void openAssetHistory(asset)}><History size={15}/></button></td>
+        <td onClick={e => e.stopPropagation()}><button className="qr-button" title="Open printable QR label" onClick={() => printQr(asset)}><QrCode size={16}/></button></td>
       </tr>)}</tbody>
     </table></div>}
     {selectedAsset && <div className="asset-detail-panel">
