@@ -94,3 +94,21 @@
 .qr-verification-panel input{border:1px solid #ded7ca;border-radius:6px;padding:12px;font:13px Inter,Arial,sans-serif;color:var(--navy)}
 .qr-verification-panel .primary-button{display:flex;align-items:center;justify-content:center;gap:8px}
 @media(max-width:720px){.qr-verification-panel{padding:18px}}
+
+.admin-tools-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;box-shadow:0 3px 12px #35290a08}
+.admin-tool-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:22px}
+.admin-tool-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:8px;background:#f7f3e9;color:#92763b;flex:none}
+.admin-tool-heading h2{font-size:17px;margin:2px 0 6px}.admin-tool-heading p{font-size:10px;line-height:1.6;color:var(--muted);margin:0;max-width:650px}
+.admin-tool-placeholder{border:1px dashed #d9cfb8;border-radius:8px;background:#fbf9f3;padding:28px;text-align:center;color:#92763b}
+.admin-tool-placeholder h3{font-size:13px;color:var(--navy);margin:12px 0 6px}.admin-tool-placeholder p{font-size:10px;line-height:1.7;color:var(--muted);max-width:650px;margin:0 auto}
+.admin-tool-placeholder.compact{margin-top:18px;padding:18px;text-align:left}
+.admin-tool-search{display:flex;align-items:flex-end;gap:10px;max-width:560px}
+.admin-tool-search label{display:grid;gap:7px;flex:1;font-size:10px;font-weight:600;color:#657187}
+.admin-tool-search input{border:1px solid #ded7ca;border-radius:6px;padding:11px;font:12px Inter,Arial,sans-serif}
+.admin-tool-search .primary-button{display:flex;align-items:center;gap:7px}
+.technical-profile{margin-top:20px;border:1px solid var(--line);border-radius:8px;padding:18px}
+.profile-id span,.profile-grid span{display:block;color:#8992a0;font-size:9px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.profile-id strong{font-size:22px;color:var(--navy)}
+.profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.profile-grid>div{padding:10px;border-bottom:1px solid #eee8dc}.profile-grid b{font-size:11px;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:720px){.admin-tools-panel{padding:15px}.admin-tool-search{align-items:stretch;flex-direction:column}.profile-grid{grid-template-columns:1fr}}
