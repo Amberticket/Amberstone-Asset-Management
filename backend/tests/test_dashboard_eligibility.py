@@ -72,3 +72,24 @@ def test_public_qr_html_contains_only_static_asset_fields():
     assert "Private Employee" not in page
     assert "private@example.com" not in page
     assert "Status" not in page
+
+
+def test_asset_id_counters_are_category_specific_and_increment():
+    from app.models import AssetIdSequence
+    from app.services.asset_ids import next_asset_code
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([
+            AssetIdSequence(prefix="LAP", last_value=0),
+            AssetIdSequence(prefix="DESK", last_value=0),
+            AssetIdSequence(prefix="PHN", last_value=0),
+        ])
+        db.commit()
+
+        assert next_asset_code(db, "Laptop") == "LAP-0001"
+        assert next_asset_code(db, "Laptop") == "LAP-0002"
+        assert next_asset_code(db, "Desktop") == "DESK-0001"
+        assert next_asset_code(db, "Phone") == "PHN-0001"
+        db.commit()
