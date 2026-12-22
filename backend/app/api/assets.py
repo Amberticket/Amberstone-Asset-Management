@@ -18,7 +18,7 @@ router = APIRouter(prefix="/api/assets", tags=["assets"])
 def snapshot(asset: Asset) -> dict:
     fields = (
         "asset_code", "name", "category", "sub_category", "make", "model",
-        "serial_number", "desktop_name", "specification", "status",
+        "serial_number", "desktop_name", "operating_system", "encryption", "specification", "status",
         "purchase_date", "warranty_expiry", "purchase_cost", "vendor_name",
         "location", "department", "assigned_employee_name",
         "assigned_employee_id", "assigned_employee_email", "notes",
