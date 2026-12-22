@@ -88,3 +88,33 @@ export async function openPrintPage(
     throw error;
   }
 }
+
+
+export async function openQrLabel(
+  instance: IPublicClientApplication,
+  account: AccountInfo,
+  assetId: string,
+  assetCode: string,
+): Promise<void> {
+  const labelWindow = window.open("about:blank", "_blank");
+  if (!labelWindow) throw new Error("Allow pop-ups to print the QR label.");
+  try {
+    const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+    const response = await fetch(`${API_BASE}/api/assets/${encodeURIComponent(assetId)}/qr.svg`, {
+      headers: { Authorization: `Bearer ${token.accessToken}` },
+    });
+    if (!response.ok) throw new Error((await response.text()) || `QR generation failed (${response.status})`);
+    const svg = await response.text();
+    const safeCode = assetCode.replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[char] ?? char);
+    labelWindow.document.open();
+    labelWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${safeCode} QR Label</title>
+      <style>body{font-family:Inter,Arial,sans-serif;color:#142643;text-align:center;padding:30px}h1{font-size:24px}svg{width:240px;height:240px;max-width:80vw}</style>
+      </head><body><h1>${safeCode}</h1>${svg}<p>Amberstone Properties</p><script>window.addEventListener("load",()=>window.print())</script></body></html>`);
+    labelWindow.document.close();
+  } catch (error) {
+    labelWindow.close();
+    throw error;
+  }
+}
