@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import { ExternalLink, QrCode } from "lucide-react";
 import { openPublicAssetPage } from "./api";
 
@@ -6,7 +7,7 @@ export default function QRVerification() {
   const [assetCode, setAssetCode] = useState("");
   const [error, setError] = useState("");
 
-  function openPage(event: React.FormEvent) {
+  function openPage(event: FormEvent) {
     event.preventDefault();
     if (!assetCode.trim()) return;
     try {
