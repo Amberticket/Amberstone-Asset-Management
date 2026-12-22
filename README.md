@@ -88,3 +88,9 @@ Backend migrations are managed with Alembic from the backend directory. The Shar
 - Enable the App Service managed identity in the Power BI tenant's service-principal/managed-identity API access policy and add it to the approved workspace with permission to view the report and generate embed tokens.
 - Power BI capacity/licensing and tenant settings must support app-owns-data embedding. The API obtains a short-lived view-only embed token; no Power BI credentials or client secrets are placed in frontend code.
 - If workspace/report IDs or managed identity permissions are absent, the embed displays a clear not-configured state while live portal charts continue to work.
+
+
+## 3D viewer readiness gate
+- The 3D viewer is intentionally not shipped yet.
+- The Global Admin can register an obtained exact-model GLB/GLTF file and its manufacturer/authorized source for verification.
+- The actual viewer will be implemented only after the matching model files are obtained and approved. No generic or substitute models are displayed.
