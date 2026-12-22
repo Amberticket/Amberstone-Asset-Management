@@ -9,6 +9,7 @@ from ..db import get_db
 from ..models import Asset, AuditEvent
 from ..schemas import AssetCreate, AssetRead, AssetUpdate
 from ..security import READ_ROLES, require_roles
+from ..services.asset_ids import next_asset_code
 
 router = APIRouter(prefix="/api/assets", tags=["assets"])
 
@@ -92,10 +93,19 @@ def create_asset(
     user: dict[str, str] = Depends(require_roles("global_admin")),
     db: Session = Depends(get_db),
 ):
-    existing = db.scalar(select(Asset).where(Asset.asset_code == payload.asset_code))
-    if existing:
-        raise HTTPException(status_code=409, detail="Asset code already exists.")
-    asset = Asset(id=str(uuid4()), **payload.model_dump())
+    if payload.asset_code:
+        raise HTTPException(status_code=422, detail="Asset IDs are generated automatically and cannot be supplied.")
+    try:
+        asset_code = next_asset_code(db, payload.category)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    asset = Asset(
+        id=str(uuid4()),
+        asset_code=asset_code,
+        **payload.model_dump(exclude={"asset_code"}),
+    )
     db.add(asset)
     write_audit(db, user["email"], "asset.created", asset, None, snapshot(asset))
     db.commit()
