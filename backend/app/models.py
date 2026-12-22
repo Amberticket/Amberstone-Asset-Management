@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text
@@ -30,8 +30,8 @@ class Asset(Base):
     desktop_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
     specification: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(40), default="stock", index=True)
-    purchase_date: Mapped[datetime | None] = mapped_column(Date, nullable=True)
-    warranty_expiry: Mapped[datetime | None] = mapped_column(Date, nullable=True)
+    purchase_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    warranty_expiry: Mapped[date | None] = mapped_column(Date, nullable=True)
     purchase_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
     vendor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     location: Mapped[str | None] = mapped_column(String(160), nullable=True)
