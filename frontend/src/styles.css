@@ -20,3 +20,21 @@
 .io-actions button:disabled{opacity:.5;cursor:wait}
 .io-error{margin-bottom:14px}
 @media(max-width:720px){.io-toolbar{align-items:flex-start;flex-direction:column}.io-form-grid{grid-template-columns:1fr}.io-manager{padding:14px}.io-print-actions span{width:100%}}
+
+.asset-register-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 3px 12px #35290a08}
+.register-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}
+.register-toolbar h2{font-size:16px;margin:0 0 5px}.register-toolbar p{font-size:10px;color:var(--muted);margin:0}
+.register-toolbar .primary-button{display:flex;align-items:center;gap:7px}
+.register-form{background:#fbf9f3;border:1px solid var(--line);border-radius:8px;padding:18px;margin:15px 0}
+.register-form h3{font-size:13px;margin:0 0 14px}
+.register-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.register-form-grid label{display:grid;gap:6px;font-size:10px;font-weight:600;color:#657187}
+.register-form-grid input,.register-form-grid select,.register-form-grid textarea{width:100%;border:1px solid #ded7ca;border-radius:6px;padding:10px;background:#fff;color:var(--navy);font:12px Inter,Arial,sans-serif;min-width:0}
+.register-wide{grid-column:1/-1}
+.register-hint{font-size:10px;line-height:1.6;color:#7a8492;margin:12px 0 0}
+.register-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.register-search{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:7px;padding:0 12px;margin:15px 0;background:#fff;color:#8791a0}
+.register-search input{border:0;outline:0;flex:1;min-width:0;padding:11px 0;font:11px Inter,Arial,sans-serif;color:var(--navy)}
+.qr-button{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#92763b}
+.qr-button:hover{border-color:var(--gold);background:#fbf9f3}
+@media(max-width:720px){.register-toolbar{align-items:flex-start;flex-direction:column}.register-form-grid{grid-template-columns:1fr}.register-wide{grid-column:auto}.asset-register-panel{padding:14px}}
