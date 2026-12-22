@@ -24,6 +24,8 @@ def public_asset_query():
         Asset.make,
         Asset.model,
         Asset.serial_number,
+        Asset.operating_system,
+        Asset.encryption,
         Asset.specification,
     )
 
@@ -41,6 +43,10 @@ def public_asset_html(asset: dict[str, str | None]) -> str:
         rows.append(("Type", asset["connection_type"]))
     if asset.get("storage_capacity"):
         rows.append(("Storage", asset["storage_capacity"]))
+    if asset.get("operating_system"):
+        rows.append(("Operating System", asset["operating_system"]))
+    if asset.get("encryption"):
+        rows.append(("Encryption", asset["encryption"]))
     if asset.get("specification") and asset["specification"].strip():
         rows.append(("Technical Specifications", asset["specification"]))
 
