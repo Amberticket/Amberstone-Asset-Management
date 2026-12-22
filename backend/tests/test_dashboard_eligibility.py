@@ -48,3 +48,27 @@ def test_major_asset_counting_serial_rules():
             select(Asset.asset_code).where(eligible_major_asset_filter())
         ).all())
         assert eligible_codes == {"LAP-0001", "PHN-0001", "TAB-0001", "PRN-0001"}
+
+
+def test_public_qr_html_contains_only_static_asset_fields():
+    from app.api.public_assets import public_asset_html
+
+    page = public_asset_html({
+        "asset_code": "LAP-0001",
+        "category": "Laptop",
+        "make": "Dell",
+        "model": "Latitude 5440",
+        "serial_number": "SN-123",
+        "specification": "16 GB RAM",
+        "status": "Assigned",
+        "assigned_employee_name": "Private Employee",
+        "assigned_employee_email": "private@example.com",
+    })
+    assert "LAP-0001" in page
+    assert "Dell" in page
+    assert "SN-123" in page
+    assert "16 GB RAM" in page
+    assert "Assigned" not in page
+    assert "Private Employee" not in page
+    assert "private@example.com" not in page
+    assert "Status" not in page
