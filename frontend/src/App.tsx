@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import {
   AlertTriangle, Boxes, BriefcaseBusiness, Building2, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
@@ -69,13 +69,17 @@ export default function App() {
   const [assetRegisterInitialSearch, setAssetRegisterInitialSearch] = useState("");
 
   const account = instance.getActiveAccount() ?? accounts[0] ?? null;
+  const accountKey = account?.homeAccountId ?? account?.localAccountId ?? account?.username ?? null;
+  const accountRef = useRef(account);
+  accountRef.current = account;
   const isAdmin = user?.role === "global_admin";
 
   useEffect(() => {
     let active = true;
-    if (!account) { setLoading(false); return () => { active = false; }; }
-    instance.setActiveAccount(account);
-    apiFetch<CurrentUser>(instance, account, "/me")
+    const currentAccount = accountRef.current;
+    if (!currentAccount) { setLoading(false); return () => { active = false; }; }
+    instance.setActiveAccount(currentAccount);
+    apiFetch<CurrentUser>(instance, currentAccount, "/me")
       .then(async (me) => {
         if (!active) return;
         setUser(me);
@@ -89,7 +93,7 @@ export default function App() {
       .catch((e: Error) => { if (active) setError(e.message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [account, instance]);
+  }, [accountKey, instance]);
 
   useEffect(() => {
     let active = true;
