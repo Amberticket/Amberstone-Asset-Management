@@ -1,3 +1,4 @@
+from json import dumps
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -5,11 +6,34 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..models import Asset
+from ..models import Asset, AuditEvent
 from ..schemas import AssetCreate, AssetRead, AssetUpdate
 from ..security import READ_ROLES, require_roles
 
 router = APIRouter(prefix="/api/assets", tags=["assets"])
+
+
+def snapshot(asset: Asset) -> dict:
+    fields = (
+        "asset_code", "name", "category", "sub_category", "make", "model",
+        "serial_number", "desktop_name", "specification", "status",
+        "purchase_date", "warranty_expiry", "purchase_cost", "vendor_name",
+        "location", "department", "assigned_employee_name",
+        "assigned_employee_id", "assigned_employee_email", "notes",
+    )
+    return {field: getattr(asset, field) for field in fields}
+
+
+def write_audit(db: Session, actor: str, action: str, asset: Asset, before: dict | None, after: dict | None) -> None:
+    db.add(AuditEvent(
+        id=str(uuid4()),
+        actor_email=actor,
+        action=action,
+        entity_type="asset",
+        entity_id=asset.id,
+        before_json=dumps(before, default=str) if before is not None else None,
+        after_json=dumps(after, default=str) if after is not None else None,
+    ))
 
 
 @router.get("", response_model=list[AssetRead])
@@ -64,6 +88,7 @@ def create_asset(
         raise HTTPException(status_code=409, detail="Asset code already exists.")
     asset = Asset(id=str(uuid4()), **payload.model_dump())
     db.add(asset)
+    write_audit(db, user["email"], "asset.created", asset, None, snapshot(asset))
     db.commit()
     db.refresh(asset)
     return asset
@@ -73,14 +98,16 @@ def create_asset(
 def update_asset(
     asset_id: str,
     payload: AssetUpdate,
-    _user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("global_admin")),
     db: Session = Depends(get_db),
 ):
     asset = db.get(Asset, asset_id)
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
+    before = snapshot(asset)
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(asset, field, value)
+    write_audit(db, user["email"], "asset.updated", asset, before, snapshot(asset))
     db.commit()
     db.refresh(asset)
     return asset
