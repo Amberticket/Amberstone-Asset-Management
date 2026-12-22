@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -126,6 +126,11 @@ class IODevice(Base):
     __tablename__ = "io_devices"
     __table_args__ = (
         Index("ix_io_devices_category_status", "device_category", "status"),
+        CheckConstraint(
+            "(device_category IN ('keyboard','mouse') AND connection_type IN ('Wired','Wireless') AND make IS NULL AND storage_capacity IS NULL) "
+            "OR (device_category IN ('pendrive','harddisk') AND make IS NOT NULL AND storage_capacity IS NOT NULL AND connection_type IS NULL)",
+            name="ck_io_device_category_fields",
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
