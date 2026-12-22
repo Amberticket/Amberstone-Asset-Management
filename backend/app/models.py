@@ -179,3 +179,45 @@ class IODeviceAssignment(Base):
 
     io_device: Mapped[IODevice] = relationship(back_populates="assignments")
     major_asset: Mapped[Asset | None] = relationship()
+
+
+class AssetResearchEvidence(Base):
+    __tablename__ = "asset_research_evidence"
+    __table_args__ = (
+        Index("ix_asset_research_asset_status", "asset_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    make: Mapped[str] = mapped_column(String(120))
+    model: Mapped[str] = mapped_column(String(160))
+    source_title: Mapped[str] = mapped_column(String(300))
+    source_url: Mapped[str] = mapped_column(String(1200))
+    source_domain: Mapped[str] = mapped_column(String(255))
+    evidence_summary: Mapped[str] = mapped_column(Text)
+    specifications_json: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    submitted_by: Mapped[str] = mapped_column(String(320))
+    reviewed_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    review_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+class Asset3DModel(Base):
+    __tablename__ = "asset_3d_models"
+    __table_args__ = (
+        Index("ix_asset_3d_asset_status", "asset_id", "status"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    make: Mapped[str] = mapped_column(String(120))
+    model: Mapped[str] = mapped_column(String(160))
+    file_url: Mapped[str] = mapped_column(String(1600))
+    file_format: Mapped[str] = mapped_column(String(12))
+    source_url: Mapped[str] = mapped_column(String(1200))
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    submitted_by: Mapped[str] = mapped_column(String(320))
+    reviewed_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
