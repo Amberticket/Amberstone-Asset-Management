@@ -1,4 +1,5 @@
-import { Configuration, LogLevel } from "@azure/msal-browser";
+import type { Configuration } from "@azure/msal-browser";
+import { LogLevel } from "@azure/msal-browser";
 
 const tenantId = import.meta.env.VITE_ENTRA_TENANT_ID ?? "";
 const clientId = import.meta.env.VITE_ENTRA_CLIENT_ID ?? "";
