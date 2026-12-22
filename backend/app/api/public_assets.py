@@ -93,6 +93,7 @@ def public_asset_page(asset_code: str, db: Session = Depends(get_db)):
         if io_row is None:
             raise HTTPException(status_code=404, detail="Asset not found.")
         public_data = dict(io_row)
+        public_data["category"] = str(public_data["category"]).title()
         public_data["serial_number"] = None
         public_data["specification"] = None
     else:
