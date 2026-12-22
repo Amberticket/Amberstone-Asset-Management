@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { Box, BrainCircuit, FileSpreadsheet, Search, Sparkles } from "lucide-react";
+import { Box, BrainCircuit, Search, Sparkles } from "lucide-react";
 import { apiFetch } from "./api";
 import ExcelReconciliation from "./ExcelReconciliation";
 import type { AssetRecord } from "./api";
@@ -41,7 +41,7 @@ export default function AdminAssetTools({ section, instance, account }: {
     "3D Asset Explorer": "Explore a model-specific 3D representation only when the exact product identity and a suitable model are verified.",
   };
 
-  const Icon = section === "Asset Intelligence" ? BrainCircuit : section === "Excel Reconciliation" ? FileSpreadsheet : section === "Technical Asset Profile" ? Sparkles : Box;
+  const Icon = section === "Asset Intelligence" ? BrainCircuit : section === "Technical Asset Profile" ? Sparkles : Box;
 
   if (section === "Excel Reconciliation") return <ExcelReconciliation instance={instance} account={account} />;
 
