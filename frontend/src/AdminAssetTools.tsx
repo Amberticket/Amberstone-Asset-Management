@@ -48,7 +48,6 @@ export default function AdminAssetTools({ section, instance, account }: {
   return <section className="admin-tools-panel">
     <div className="admin-tool-heading"><div className="admin-tool-icon"><Icon size={22}/></div><div><h2>{section}</h2><p>{descriptions[section]}</p></div></div>
     {section === "3D Asset Explorer" ? <div className="admin-tool-placeholder"><Box size={34}/><h3>Model-specific 3D view</h3><p>No 3D model is published yet. A model will be shown only after the exact make/model is matched against the Excel source and a suitable verified 3D asset is available. Generic visuals will be labelled illustrative.</p></div> :
-      section === "Excel Reconciliation" ? <div className="admin-tool-placeholder"><h3>Read-only workbook comparison</h3><p>Use the dedicated Excel Reconciliation workspace to compare source workbook values with imported portal records.</p></div> :
       <><form className="admin-tool-search" onSubmit={lookupAsset}><label>Major Asset ID<input value={assetCode} onChange={e => setAssetCode(e.target.value.toUpperCase())} placeholder="e.g. LAP-0001" required /></label><button className="primary-button" disabled={loading}><Search size={14}/>{loading ? "Searching…" : "Find asset"}</button></form>
       {error && <div className="error-banner">{error}</div>}
       {asset && <div className="technical-profile">
