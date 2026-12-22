@@ -1,0 +1,73 @@
+name: Deploy Asset Portal API
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-asset-api.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    if: ${{ vars.ASSET_AZURE_CLIENT_ID != '' && vars.ASSET_ACR_NAME != '' }}
+    runs-on: ubuntu-latest
+    env:
+      AZURE_RESOURCE_GROUP: rg-amberstone
+      AZURE_APP_SERVICE_NAME: amberstone-asset-api
+      AZURE_ACR_NAME: ${{ vars.ASSET_ACR_NAME }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Sign in to Azure with GitHub OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.ASSET_AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.ASSET_AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.ASSET_AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build and push backend image
+        shell: bash
+        run: |
+          set -euo pipefail
+          az acr login --name "$AZURE_ACR_NAME"
+          IMAGE="$AZURE_ACR_NAME.azurecr.io/asset-api:$GITHUB_SHA"
+          docker build --tag "$IMAGE" backend
+          docker push "$IMAGE"
+          echo "ASSET_API_IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Configure App Service and deploy image
+        shell: bash
+        run: |
+          set -euo pipefail
+          az webapp config set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_SERVICE_NAME" \
+            --linux-fx-version "DOCKER|$ASSET_API_IMAGE" \
+            --generic-configurations '{"acrUseManagedIdentityCreds": true}'
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_SERVICE_NAME" \
+            --settings WEBSITES_PORT=8000
+          az webapp restart \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_APP_SERVICE_NAME"
+
+      - name: Verify API health endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://$AZURE_APP_SERVICE_NAME.azurewebsites.net/health"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error "$URL"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "API health endpoint did not become healthy in time."
+          exit 1
