@@ -90,7 +90,7 @@ def excel_import_commit(
                 employee_fields = ("assigned_employee_name", "assigned_employee_id", "assigned_employee_email", "department")
                 employee_before = {key: before.get(key) for key in employee_fields}
                 employee_after = {key: getattr(existing, key) for key in employee_fields}
-                if employee_before != employee_after and any(employee_after.values()):
+                if employee_before != employee_after and (any(employee_before.values()) or any(employee_after.values())):
                     db.add(AuditEvent(id=str(uuid4()), actor_email=user["email"], action="employee.excel_source_updated", entity_type="employee", entity_id=existing.id, before_json=dumps(employee_before, default=str), after_json=dumps(employee_after, default=str)))
                 updated += 1
             else:
