@@ -89,7 +89,7 @@ class IODeviceCreate(BaseModel):
         if self.device_category in ("keyboard", "mouse"):
             if self.connection_type not in ("Wired", "Wireless"):
                 raise ValueError("Keyboard and Mouse require Type: Wired or Wireless.")
-            if self.make or self.storage_capacity:
+            if self.make is not None or self.storage_capacity is not None:
                 raise ValueError("Keyboard and Mouse only accept Model and Type as device-specific fields.")
         else:
             if not self.make or not self.make.strip():
