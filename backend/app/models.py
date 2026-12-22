@@ -1,0 +1,115 @@
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .db import Base
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+class Asset(Base):
+    __tablename__ = "assets"
+    __table_args__ = (
+        Index("ix_assets_category_status", "category", "status"),
+        Index("ix_assets_assigned_email", "assigned_employee_email"),
+        Index("ix_assets_location_department", "location", "department"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_code: Mapped[str] = mapped_column(String(100), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(240))
+    category: Mapped[str] = mapped_column(String(80), index=True)
+    sub_category: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    make: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    model: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    serial_number: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    desktop_name: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    specification: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(40), default="stock", index=True)
+    purchase_date: Mapped[datetime | None] = mapped_column(Date, nullable=True)
+    warranty_expiry: Mapped[datetime | None] = mapped_column(Date, nullable=True)
+    purchase_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    vendor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    assigned_employee_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    assigned_employee_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    assigned_employee_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    source_key: Mapped[str | None] = mapped_column(String(240), nullable=True, unique=True)
+    source_fingerprint: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
+
+    assignments: Mapped[list["Assignment"]] = relationship(back_populates="asset", order_by="Assignment.assigned_at.desc()")
+    movements: Mapped[list["AssetMovement"]] = relationship(back_populates="asset", order_by="AssetMovement.moved_at.desc()")
+    repairs: Mapped[list["Repair"]] = relationship(back_populates="asset", order_by="Repair.opened_at.desc()")
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+    __table_args__ = (Index("ix_assignments_asset_status", "asset_id", "status"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    employee_name: Mapped[str] = mapped_column(String(200))
+    employee_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    employee_email: Mapped[str | None] = mapped_column(String(320), nullable=True, index=True)
+    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    assigned_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    returned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="active", index=True)
+    assigned_by: Mapped[str] = mapped_column(String(320))
+    returned_by: Mapped[str | None] = mapped_column(String(320), nullable=True)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    asset: Mapped[Asset] = relationship(back_populates="assignments")
+
+
+class AssetMovement(Base):
+    __tablename__ = "asset_movements"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    from_location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    to_location: Mapped[str] = mapped_column(String(160))
+    moved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    moved_by: Mapped[str] = mapped_column(String(320))
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    asset: Mapped[Asset] = relationship(back_populates="movements")
+
+
+class Repair(Base):
+    __tablename__ = "repairs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    issue_description: Mapped[str] = mapped_column(Text)
+    vendor_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    estimated_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    actual_cost: Mapped[Decimal | None] = mapped_column(Numeric(14, 2), nullable=True)
+    status: Mapped[str] = mapped_column(String(32), default="open", index=True)
+    opened_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(String(320))
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    asset: Mapped[Asset] = relationship(back_populates="repairs")
+
+
+class AuditEvent(Base):
+    __tablename__ = "audit_events"
+    __table_args__ = (Index("ix_audit_entity_created", "entity_type", "entity_id", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    actor_email: Mapped[str] = mapped_column(String(320), index=True)
+    action: Mapped[str] = mapped_column(String(80), index=True)
+    entity_type: Mapped[str] = mapped_column(String(80))
+    entity_id: Mapped[str] = mapped_column(String(36), index=True)
+    before_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    after_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    request_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
