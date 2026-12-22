@@ -3,7 +3,7 @@ from json import dumps
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import case, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -151,7 +151,7 @@ def warranty_records(
     assets = db.scalars(
         select(Asset)
         .where(Asset.purchase_date.is_not(None) | Asset.warranty_expiry.is_not(None))
-        .order_by(Asset.warranty_expiry.asc().nullslast())
+        .order_by(case((Asset.warranty_expiry.is_(None), 1), else_=0), Asset.warranty_expiry.asc())
         .limit(limit)
     ).all()
     return [{
