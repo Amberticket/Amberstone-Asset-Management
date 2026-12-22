@@ -6,7 +6,7 @@ from alembic import op
 import sqlalchemy as sa
 
 revision = "0001_asset_id_sequences"
-down_revision = None
+down_revision = "0000_core_asset_tables"
 branch_labels = None
 depends_on = None
 
