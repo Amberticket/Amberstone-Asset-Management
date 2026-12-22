@@ -141,3 +141,49 @@ class AssignmentCreate(BaseModel):
 class ExcelImportCommit(BaseModel):
     expected_workbook_sha256: str = Field(min_length=64, max_length=64)
     expected_asset_rows: int = Field(ge=0)
+
+
+class AssetMovementCreate(BaseModel):
+    to_location: str = Field(min_length=1, max_length=160)
+    reason: str | None = None
+
+
+class AssetMovementRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    asset_id: str
+    from_location: str | None
+    to_location: str
+    moved_at: datetime
+    moved_by: str
+    reason: str | None
+
+
+class RepairCreate(BaseModel):
+    issue_description: str = Field(min_length=1)
+    vendor_name: str | None = None
+    estimated_cost: Decimal | None = None
+    notes: str | None = None
+
+
+class RepairUpdate(BaseModel):
+    status: Literal["open", "in_progress", "completed", "cancelled"] | None = None
+    actual_cost: Decimal | None = None
+    notes: str | None = None
+
+
+class RepairRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    asset_id: str
+    issue_description: str
+    vendor_name: str | None
+    estimated_cost: Decimal | None
+    actual_cost: Decimal | None
+    status: str
+    opened_at: datetime
+    closed_at: datetime | None
+    created_by: str
+    notes: str | None
