@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { HardDrive, Keyboard, Mouse, Plus, Printer, Usb } from "lucide-react";
+import { HardDrive, Keyboard, Mouse, Plus, Usb } from "lucide-react";
 import { apiFetch, openPrintPage } from "./api";
 import type { IODeviceRecord } from "./api";
 
@@ -54,7 +55,7 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
 
   useEffect(() => { void refresh(); }, [account, instance]);
 
-  async function createDevice(event: React.FormEvent) {
+  async function createDevice(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     setError("");
