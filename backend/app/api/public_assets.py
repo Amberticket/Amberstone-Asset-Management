@@ -143,3 +143,75 @@ def asset_qr_svg(
         media_type="image/svg+xml",
         headers={"Cache-Control": "private, max-age=300", "X-Content-Type-Options": "nosniff"},
     )
+
+
+def _asset_public_url(asset_id: str, db: Session) -> tuple[str, str]:
+    settings = get_settings()
+    if not settings.public_asset_base_url.strip():
+        raise HTTPException(status_code=503, detail="Public asset page URL is not configured.")
+    asset_code = db.scalar(select(Asset.asset_code).where(Asset.id == asset_id))
+    if asset_code is None:
+        asset_code = db.scalar(select(IODevice.asset_code).where(IODevice.id == asset_id))
+    if asset_code is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    return asset_code, f"{settings.public_asset_base_url.rstrip('/')}/a/{asset_code}"
+
+
+@router.get("/api/assets/{asset_id}/qr.png")
+def asset_qr_png(
+    asset_id: str,
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+    db: Session = Depends(get_db),
+):
+    _asset_code, public_url = _asset_public_url(asset_id, db)
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=12, border=4)
+    qr.add_data(public_url)
+    qr.make(fit=True)
+    image = qr.make_image(fill_color="#142643", back_color="white").convert("RGB")
+    output = BytesIO()
+    image.save(output, format="PNG", optimize=True)
+    return Response(
+        content=output.getvalue(),
+        media_type="image/png",
+        headers={"Content-Disposition": 'attachment; filename="amberstone-asset-qr.png"', "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@router.get("/api/assets/{asset_id}/qr.pdf")
+def asset_qr_pdf(
+    asset_id: str,
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+    db: Session = Depends(get_db),
+):
+    from reportlab.lib.pagesizes import mm
+    from reportlab.lib.utils import ImageReader
+    from reportlab.pdfgen import canvas
+
+    asset_code, public_url = _asset_public_url(asset_id, db)
+    qr = qrcode.QRCode(version=None, error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=12, border=4)
+    qr.add_data(public_url)
+    qr.make(fit=True)
+    image = qr.make_image(fill_color="#142643", back_color="white").convert("RGB")
+
+    output = BytesIO()
+    page_width, page_height = 90 * mm, 65 * mm
+    pdf = canvas.Canvas(output, pagesize=(page_width, page_height), pageCompression=1)
+    pdf.setFillColorRGB(20 / 255, 38 / 255, 67 / 255)
+    pdf.rect(0, page_height - 12 * mm, page_width, 12 * mm, fill=1, stroke=0)
+    pdf.setFillColorRGB(1, 1, 1)
+    pdf.setFont("Helvetica-Bold", 8)
+    pdf.drawString(5 * mm, page_height - 7.5 * mm, "AMBERSTONE PROPERTIES")
+    pdf.setFillColorRGB(20 / 255, 38 / 255, 67 / 255)
+    pdf.setFont("Helvetica-Bold", 13)
+    pdf.drawCentredString(page_width / 2, page_height - 20 * mm, asset_code)
+    qr_size = 37 * mm
+    pdf.drawImage(ImageReader(image), (page_width - qr_size) / 2, 5 * mm, width=qr_size, height=qr_size, preserveAspectRatio=True, mask="auto")
+    pdf.setFont("Helvetica", 6)
+    pdf.drawCentredString(page_width / 2, 3 * mm, "Scan for asset information")
+    pdf.showPage()
+    pdf.save()
+    return Response(
+        content=output.getvalue(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{asset_code}-QR-label.pdf"', "X-Content-Type-Options": "nosniff"},
+    )

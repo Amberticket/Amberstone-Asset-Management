@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { FileSpreadsheet, RefreshCw, ShieldCheck } from "lucide-react";
+import { Download, FileSpreadsheet, RefreshCw, ShieldCheck } from "lucide-react";
 import { apiFetch } from "./api";
 
 type Preview = {
@@ -34,6 +34,35 @@ export default function ExcelImportManager({ instance, account }: {
   const [result, setResult] = useState<CommitResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  async function exportAssets() {
+    setLoading(true); setError("");
+    try {
+      const rows: Record<string, unknown>[] = [];
+      let offset = 0;
+      while (true) {
+        const batch = await apiFetch<Record<string, unknown>[]>(instance, account, `/api/assets?limit=500&offset=${offset}`);
+        rows.push(...batch);
+        if (batch.length < 500) break;
+        offset += batch.length;
+      }
+      const columns = ["asset_code","name","category","sub_category","make","model","serial_number","status","assigned_employee_name","assigned_employee_id","assigned_employee_email","department","location","purchase_date","warranty_expiry","vendor_name","operating_system","encryption","specification","notes"];
+      const cell = (value: unknown) => "\"" + String(value ?? "").replace(/"/g, '""') + "\"";
+      const csv = [columns, ...rows.map(row => columns.map(key => row[key]))].map(row => row.map(cell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `amberstone-assets-${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function runPreview() {
     setLoading(true); setError(""); setResult(null);
@@ -70,7 +99,7 @@ export default function ExcelImportManager({ instance, account }: {
   return <section className="excel-import-panel">
     <div className="register-toolbar">
       <div><h2>SharePoint Excel Import</h2><p>Read the approved workbook, preview reconciliation issues, then import the validated rows.</p></div>
-      <button className="primary-button" onClick={runPreview} disabled={loading}><RefreshCw size={14}/> {loading ? "Working…" : "Preview workbook"}</button>
+      <div className="register-form-actions"><button className="secondary-button" onClick={exportAssets} disabled={loading}><Download size={14}/> Export all assets (CSV)</button><button className="primary-button" onClick={runPreview} disabled={loading}><RefreshCw size={14}/> {loading ? "Working…" : "Preview workbook"}</button></div>
     </div>
     {error && <div className="error-banner">{error}</div>}
     <div className="excel-safety-note"><ShieldCheck size={17}/><span>The workbook is read-only. Original Excel values are preserved in the portal's source record. Existing portal assets are never deleted by this import.</span></div>

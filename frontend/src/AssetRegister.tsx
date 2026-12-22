@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
-import { History, Pencil, Plus, QrCode, Search } from "lucide-react";
+import { History, Laptop, Monitor, Tablet, Printer, Smartphone, Pencil, Plus, QrCode, Search } from "lucide-react";
 import { apiFetch, openQrLabel } from "./api";
-import type { AssetRecord } from "./api";
+import type { AssetRecord, DashboardSummary } from "./api";
 
 type Props = {
   instance: IPublicClientApplication;
@@ -27,6 +27,7 @@ function normaliseCategory(value: string): MajorCategory {
 
 export default function AssetRegister({ instance, account, isAdmin, initialSearch = "" }: Props) {
   const [assets, setAssets] = useState<AssetRecord[]>([]);
+  const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
@@ -70,6 +71,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
   }
 
   useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
+  useEffect(() => { apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary").then(setSummary).catch(() => undefined); }, [account, instance]);
   useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
 
   function resetForm() {
@@ -180,6 +182,19 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
       <p className="register-hint">Asset ID is generated automatically and cannot be changed. Laptop, Desktop and Phone records without serial numbers remain in the register but appear in Reconciliation Alerts. Tablets and Printers are exempt.</p>
       <div className="register-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create Asset"}</button></div>
     </form>}
+    <div className="section-heading"><div><h2>Asset categories</h2><p>Select a category to view matching records from the asset database.</p></div></div>
+    <div className="category-grid asset-register-category-grid">
+      {[
+        { label: "Laptop", filter: "Laptop", icon: Laptop, count: summary?.categories?.Laptop },
+        { label: "Desktop", filter: "Desktop", icon: Monitor, count: summary?.categories?.Desktop },
+        { label: "Tab", filter: "Tabs", icon: Tablet, count: summary?.categories?.Tabs },
+        { label: "Printers", filter: "Printers", icon: Printer, count: summary?.categories?.Printers },
+        { label: "Phone", filter: "Phone", icon: Smartphone, count: summary?.categories?.Phone },
+      ].map(item => <button type="button" className={`category-card ${filterCategory === item.filter ? "category-card-selected" : ""}`} key={item.label} onClick={() => setFilterCategory(current => current === item.filter ? "" : item.filter)}>
+        <div className="category-icon"><item.icon size={23}/></div><div className="category-copy"><h3>{item.label}</h3><p>Open category register</p></div><div className="category-arrow">↗</div>
+        <div className="category-count">{item.count ?? "—"} <span>assets</span></div>
+      </button>)}
+    </div>
     <div className="asset-filter-bar">
       <label>Category<select value={filterCategory} onChange={e => setFilterCategory(e.target.value)}><option value="">All categories</option>{categories.map(item => <option key={item} value={item === "Tablet" ? "Tabs" : item === "Printer" ? "Printers" : item}>{item}</option>)}</select></label>
       <label>Status<select value={filterStatus} onChange={e => setFilterStatus(e.target.value)}><option value="">All statuses</option>{statuses.map(item => <option key={item} value={item}>{item}</option>)}</select></label>
