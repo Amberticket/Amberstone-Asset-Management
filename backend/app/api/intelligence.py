@@ -96,7 +96,7 @@ def list_asset_intelligence(
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
     query = select(AssetResearchEvidence).where(AssetResearchEvidence.asset_id == asset_id)
-    if user["role"] != "global_admin":
+    if user["role"] != "admin":
         query = query.where(AssetResearchEvidence.status == "approved")
     rows = db.scalars(query.order_by(AssetResearchEvidence.created_at.desc())).all()
     return {"asset_id": asset_id, "asset_code": asset.asset_code, "make": asset.make, "model": asset.model,
@@ -107,7 +107,7 @@ def list_asset_intelligence(
 def submit_asset_evidence(
     payload: EvidenceCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     asset = db.get(Asset, payload.asset_id)
     if asset is None:
@@ -137,7 +137,7 @@ def review_asset_evidence(
     evidence_id: str,
     payload: EvidenceReview,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     row = db.get(AssetResearchEvidence, evidence_id)
     if row is None:
@@ -197,7 +197,7 @@ def list_asset_3d_models(
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
     query = select(Asset3DModel).where(Asset3DModel.asset_id == asset_id)
-    if user["role"] != "global_admin":
+    if user["role"] != "admin":
         query = query.where(Asset3DModel.status == "approved")
     rows = db.scalars(query.order_by(Asset3DModel.created_at.desc())).all()
     return [{"id": row.id, "asset_id": row.asset_id, "make": row.make, "model": row.model,
@@ -209,7 +209,7 @@ def list_asset_3d_models(
 def submit_3d_model(
     payload: Model3DCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     asset = db.get(Asset, payload.asset_id)
     if asset is None:
@@ -245,7 +245,7 @@ def submit_3d_model(
 def approve_3d_model(
     model_id: str,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     row = db.get(Asset3DModel, model_id)
     if row is None:
