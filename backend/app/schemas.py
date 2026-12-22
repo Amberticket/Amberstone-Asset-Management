@@ -68,3 +68,60 @@ class AssetRead(BaseModel):
     notes: str | None
     created_at: datetime
     updated_at: datetime
+
+
+from typing import Literal
+from pydantic import model_validator
+
+
+class IODeviceCreate(BaseModel):
+    device_category: Literal["keyboard", "mouse", "pendrive", "harddisk"]
+    model: str = Field(min_length=1, max_length=160)
+    connection_type: Literal["Wired", "Wireless"] | None = None
+    storage_capacity: str | None = Field(default=None, max_length=80)
+    make: str | None = Field(default=None, max_length=120)
+    location: str | None = None
+    department: str | None = None
+    notes: str | None = None
+
+    @model_validator(mode="after")
+    def validate_device_fields(self):
+        if self.device_category in ("keyboard", "mouse"):
+            if self.connection_type not in ("Wired", "Wireless"):
+                raise ValueError("Keyboard and Mouse require Type: Wired or Wireless.")
+            if self.make or self.storage_capacity:
+                raise ValueError("Keyboard and Mouse only accept Model and Type as device-specific fields.")
+        else:
+            if not self.make or not self.make.strip():
+                raise ValueError("Pendrive and Harddisk require Make.")
+            if not self.storage_capacity or not self.storage_capacity.strip():
+                raise ValueError("Pendrive and Harddisk require Storage capacity.")
+            if self.connection_type is not None:
+                raise ValueError("Pendrive and Harddisk do not use a Wired/Wireless Type field.")
+        return self
+
+
+class IODeviceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    asset_code: str
+    device_category: str
+    make: str | None
+    model: str
+    connection_type: str | None
+    storage_capacity: str | None
+    status: str
+    location: str | None
+    department: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class IODeviceAssignmentCreate(BaseModel):
+    employee_name: str = Field(min_length=1, max_length=200)
+    employee_id: str | None = None
+    employee_email: str | None = None
+    department: str | None = None
+    major_asset_id: str | None = None
+    notes: str | None = None
