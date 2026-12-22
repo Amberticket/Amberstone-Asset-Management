@@ -45,3 +45,13 @@
 .reconciliation-summary strong{font-size:20px;color:var(--navy)}.reconciliation-summary span{font-size:10px;color:var(--muted)}
 .alert-type{display:inline-block;background:#fff0df;color:#9a6122;border-radius:20px;padding:5px 8px;font-size:9px;font-weight:600;white-space:nowrap}
 @media(max-width:720px){.reconciliation-panel{padding:14px}}
+
+.assignment-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 3px 12px #35290a08}
+.assignment-employee{display:flex!important;align-items:center;gap:7px;color:var(--navy)!important}
+.assignment-employee svg{color:#92763b}
+.assignment-actions{white-space:nowrap}
+.assignment-actions button{background:#fff;border:1px solid #ded7ca;border-radius:5px;padding:7px 9px;font-size:9px;color:var(--navy);margin-right:5px}
+.assignment-actions button:hover,.print-form-button:hover{border-color:var(--gold);background:#fbf9f3}
+.assignment-note{display:flex;align-items:center;gap:8px;padding:13px 15px;margin-top:16px;border:1px solid var(--line);border-radius:7px;background:#fbf9f3;color:#657187;font-size:10px}
+.print-form-button{display:flex;align-items:center;gap:8px}
+@media(max-width:720px){.assignment-panel{padding:14px}}
