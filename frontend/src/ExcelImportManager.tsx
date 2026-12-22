@@ -35,7 +35,36 @@ export default function ExcelImportManager({ instance, account }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function exportAssets() {\n    setLoading(true); setError("");\n    try {\n      const rows = [];\n      let offset = 0;\n      while (true) {\n        const batch = await apiFetch<any[]>(instance, account, `/api/assets?limit=500&offset=${offset}`);\n        rows.push(...batch);\n        if (batch.length < 500) break;\n        offset += batch.length;\n      }\n      const columns = ["asset_code","name","category","sub_category","make","model","serial_number","status","assigned_employee_name","assigned_employee_id","assigned_employee_email","department","location","purchase_date","warranty_expiry","vendor_name","operating_system","encryption","specification","notes"];\n      const cell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '"'"'"'"')}"`;\n      const csv = [columns, ...rows.map(row => columns.map(key => row[key]))].map(row => row.map(cell).join(",")).join("\\r\\n");\n      const url = URL.createObjectURL(new Blob(["\\uFEFF", csv], { type: "text/csv;charset=utf-8" }));\n      const link = document.createElement("a"); link.href = url; link.download = `amberstone-assets-${new Date().toISOString().slice(0,10)}.csv`; link.click(); URL.revokeObjectURL(url);\n    } catch (e) { setError((e as Error).message); }\n    finally { setLoading(false); }\n  }\n\n  async function runPreview() {
+  async function exportAssets() {
+    setLoading(true); setError("");
+    try {
+      const rows: Record<string, unknown>[] = [];
+      let offset = 0;
+      while (true) {
+        const batch = await apiFetch<Record<string, unknown>[]>(instance, account, `/api/assets?limit=500&offset=${offset}`);
+        rows.push(...batch);
+        if (batch.length < 500) break;
+        offset += batch.length;
+      }
+      const columns = ["asset_code","name","category","sub_category","make","model","serial_number","status","assigned_employee_name","assigned_employee_id","assigned_employee_email","department","location","purchase_date","warranty_expiry","vendor_name","operating_system","encryption","specification","notes"];
+      const cell = (value: unknown) => "\"" + String(value ?? "").replace(/"/g, '""') + "\"";
+      const csv = [columns, ...rows.map(row => columns.map(key => row[key]))].map(row => row.map(cell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `amberstone-assets-${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function runPreview() {
     setLoading(true); setError(""); setResult(null);
     try {
       setPreview(await apiFetch<Preview>(instance, account, "/api/admin/imports/excel/preview"));
