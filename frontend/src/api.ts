@@ -132,3 +132,27 @@ export function openPublicAssetPage(assetCode: string): void {
   if (!API_BASE) throw new Error("API endpoint is not configured.");
   window.open(`${API_BASE}/a/${encodeURIComponent(assetCode.trim())}`, "_blank", "noopener,noreferrer");
 }
+
+
+export async function downloadAssetQr(
+  instance: IPublicClientApplication,
+  account: AccountInfo,
+  assetId: string,
+  assetCode: string,
+  format: "png" | "pdf",
+): Promise<void> {
+  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const response = await fetch(`${API_BASE}/api/assets/${encodeURIComponent(assetId)}/qr.${format}`, {
+    headers: { Authorization: `Bearer ${token.accessToken}` },
+  });
+  if (!response.ok) throw new Error((await response.text()) || `QR download failed (${response.status})`);
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${assetCode}-QR-label.${format}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
