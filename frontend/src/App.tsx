@@ -10,6 +10,7 @@ import { apiFetch } from "./api";
 import type { AssetRecord, CurrentUser, DashboardSummary } from "./api";
 import { loginRequest } from "./authConfig";
 import IODeviceManager from "./IODeviceManager";
+import AssetRegister from "./AssetRegister";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
 type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "Audit Trail" | "Administration";
@@ -149,7 +150,7 @@ export default function App() {
               <div className="table-scroll"><table className="asset-table"><thead><tr><th>ASSET ID</th><th>ASSET</th><th>STATUS</th><th>ASSIGNED TO</th><th>DEPARTMENT</th><th>LOCATION</th></tr></thead><tbody>
                 {assetRows.map((asset) => <tr key={asset.id}><td className="asset-code">{asset.asset_code}</td><td><b>{asset.name}</b><span>{[asset.make, asset.model].filter(Boolean).join(" ")}</span></td><td><span className={`status-pill status-${asset.status.toLowerCase().replaceAll(" ","-")}`}>{asset.status.replaceAll("_"," ")}</span></td><td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.department || "—"}</td><td>{asset.location || "—"}</td></tr>)}
               </tbody></table></div>}
-          </section> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
+          </section> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
