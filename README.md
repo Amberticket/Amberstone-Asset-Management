@@ -31,7 +31,7 @@ The operational dashboard excludes:
 Power BI is a separate analytics experience with clickable category cards for Laptop, Desktop, Tabs and Printers. Selecting a category filters the relevant charts and asset details.
 
 ## Planned application areas
-Dashboard; Asset Register; Assignments; Asset Movements; Repairs & Maintenance; QR Verification; Lifecycle & Warranty; Reports / Power BI; Audit Trail; Administration.
+Dashboard; Asset Register; I/O Devices; Assignments; Asset Movements; Repairs & Maintenance; QR Verification; Lifecycle & Warranty; Reconciliation Alerts; Reports / Power BI; Audit Trail; Administration.
 
 The legacy Users view is intentionally excluded.
 
