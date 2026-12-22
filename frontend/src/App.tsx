@@ -4,7 +4,7 @@ import {
   AlertTriangle, Boxes, BriefcaseBusiness, Building2, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
   Keyboard, Laptop, LogOut, Menu, Monitor, PackageCheck, Printer, QrCode, Search,
-  Settings, ShieldCheck, Tablet, Wrench, X,
+  ShieldCheck, Tablet, Wrench, X,
 } from "lucide-react";
 import { apiFetch } from "./api";
 import type { AssetRecord, CurrentUser, DashboardSummary } from "./api";
@@ -20,7 +20,7 @@ import AdminAssetTools from "./AdminAssetTools";
 import HistoryWorkspace from "./HistoryWorkspace";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "History" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "Administration";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "History" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
@@ -39,7 +39,6 @@ const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Excel Reconciliation", icon: FileSpreadsheet },
   { label: "Technical Asset Profile", icon: BrainCircuit },
   { label: "3D Asset Explorer", icon: Box },
-  { label: "Administration", icon: Settings },
 ];
 
 const categories: { label: Category; icon: typeof Laptop; description: string }[] = [
