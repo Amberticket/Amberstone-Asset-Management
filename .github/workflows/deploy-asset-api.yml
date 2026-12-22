@@ -53,7 +53,11 @@ jobs:
           az webapp config appsettings set \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_SERVICE_NAME" \
-            --settings WEBSITES_PORT=8000
+            --settings \
+              WEBSITES_PORT=8000 \
+              ENTRA_TENANT_ID="e3013cd3-9ae1-48db-b437-30ca88047a61" \
+              ENTRA_API_AUDIENCE="api://2029ed62-b251-4420-b73d-205541ef2102" \
+              CORS_ORIGINS="https://polite-tree-05cadb200.5.azurestaticapps.net"
           az webapp restart \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --name "$AZURE_APP_SERVICE_NAME"
