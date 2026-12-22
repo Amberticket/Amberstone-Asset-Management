@@ -60,6 +60,12 @@ export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [globalSearchRows, setGlobalSearchRows] = useState<AssetRecord[]>([]);
+  const [globalSearchLoading, setGlobalSearchLoading] = useState(false);
+  const [globalSearchError, setGlobalSearchError] = useState("");
+  const [assetRegisterInitialSearch, setAssetRegisterInitialSearch] = useState("");
 
   const account = instance.getActiveAccount() ?? accounts[0] ?? null;
   const isAdmin = user?.role === "global_admin";
@@ -99,6 +105,24 @@ export default function App() {
 
   const title = useMemo(() => category ? `${category} Assets` : section, [category, section]);
 
+  useEffect(() => {
+    let active = true;
+    const term = globalSearch.trim();
+    if (!globalSearchOpen || term.length < 2 || !account || !user) {
+      setGlobalSearchRows([]);
+      setGlobalSearchLoading(false);
+      setGlobalSearchError("");
+      return () => { active = false; };
+    }
+    setGlobalSearchLoading(true);
+    setGlobalSearchError("");
+    apiFetch<AssetRecord[]>(instance, account, `/api/assets?search=${encodeURIComponent(term)}&limit=20`)
+      .then(rows => { if (active) setGlobalSearchRows(rows); })
+      .catch((e: Error) => { if (active) setGlobalSearchError(e.message); })
+      .finally(() => { if (active) setGlobalSearchLoading(false); });
+    return () => { active = false; };
+  }, [globalSearch, globalSearchOpen, account, instance, user]);
+
   async function signIn() {
     await instance.loginRedirect(loginRequest);
   }
@@ -134,11 +158,12 @@ export default function App() {
       <header className="topbar">
         <button className="mobile-menu" onClick={() => setSidebarOpen(true)}><Menu size={20}/></button>
         <div className="breadcrumb">Workspace <span>/</span> <b>{title}</b></div>
-        <div className="top-actions"><button className="icon-button" aria-label="Search"><Search size={18}/></button>
+        <div className="top-actions"><button className="icon-button" aria-label="Search assets" title="Search assets" onClick={() => { setGlobalSearch(""); setGlobalSearchRows([]); setGlobalSearchError(""); setGlobalSearchOpen(true); }}><Search size={18}/></button>
           <div className="profile"><div className="avatar">{(account.name ?? account.username).slice(0,1).toUpperCase()}</div><div className="profile-copy"><b>{account.name ?? account.username}</b><span>{user?.role?.replaceAll("_"," ") ?? "Verifying access"}</span></div><button className="icon-button" onClick={signOut} aria-label="Sign out"><LogOut size={17}/></button></div>
         </div>
       </header>
 
+      {globalSearchOpen && <div className="global-search-scrim" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setGlobalSearchOpen(false); }}><section className="global-search-dialog" role="dialog" aria-modal="true" aria-label="Search assets"><div className="global-search-heading"><div><span className="eyebrow">PORTAL SEARCH</span><h2>Find an asset</h2></div><button className="icon-button" aria-label="Close search" onClick={() => setGlobalSearchOpen(false)}><X size={18}/></button></div><div className="global-search-input"><Search size={17}/><input autoFocus value={globalSearch} onChange={event => setGlobalSearch(event.target.value)} placeholder="Asset ID, serial, make, model or assigned employee" onKeyDown={event => { if (event.key === "Escape") setGlobalSearchOpen(false); }} /></div>{globalSearchError && <div className="error-banner">{globalSearchError}</div>}{globalSearch.trim().length < 2 ? <div className="global-search-hint">Enter at least 2 characters to search the asset register.</div> : globalSearchLoading ? <div className="table-message">Searching assets…</div> : globalSearchRows.length === 0 ? <div className="table-message">No matching assets found.</div> : <div className="global-search-results">{globalSearchRows.map(asset => <button key={asset.id} className="global-search-result" onClick={() => { setAssetRegisterInitialSearch(asset.asset_code); setCategory(null); setSection("Asset Register"); setGlobalSearchOpen(false); }}><span className="asset-code">{asset.asset_code}</span><span className="global-search-result-main"><b>{asset.name}</b><small>{[asset.make, asset.model].filter(Boolean).join(" · ") || asset.category}</small></span><span className="global-search-result-meta">{asset.status}</span></button>)}</div>}</section></div>}
       <div className="page-content">
         {loading ? <div className="loading-state">Verifying your access…</div> : error ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access could not be verified</h2><p>{error}</p><button className="secondary-button" onClick={() => window.location.reload()}>Try again</button></div> : !user ? <div className="access-panel"><ShieldCheck size={28}/><h2>Access not authorised</h2><p>Your Microsoft account is authenticated, but it does not have an approved Asset Management role.</p></div> : <>
           <div className="page-heading"><div><div className="eyebrow">AMBERSTONE PROPERTIES <span>•</span> ASSET INTELLIGENCE</div><h1>{title}</h1><p>Manage and understand the organisation’s technology assets.</p></div><div className="heading-date">INTERNAL PORTAL <span>•</span> {new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</div></div>
@@ -166,7 +191,7 @@ export default function App() {
             <div className="powerbi-chart-grid">
               {["Asset distribution by category","Asset status","Department allocation","Location-wise assets","Purchase history","Brand / manufacturer analysis","Asset age analysis","Assignment analysis","Repair analysis"].map(chart => <div className="powerbi-chart-placeholder" key={chart}><span>POWER BI REPORT</span><h3>{chart}</h3><p>Waiting for the approved Power BI workspace connection.</p></div>)}
             </div>
-          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Verification" ? <QRVerification /> : (section === "Asset Movements" || section === "Repairs & Maintenance" || section === "Lifecycle & Warranty" || section === "Audit Trail") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
+          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} initialSearch={assetRegisterInitialSearch} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Verification" ? <QRVerification /> : (section === "Asset Movements" || section === "Repairs & Maintenance" || section === "Lifecycle & Warranty" || section === "Audit Trail") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
