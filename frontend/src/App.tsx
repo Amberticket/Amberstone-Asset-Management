@@ -143,19 +143,23 @@ export default function App() {
               <Stat icon={PackageCheck} label="Available Stock" value={summary?.available_stock ?? "—"} />
               <Stat icon={Wrench} label="Under Repair" value={summary?.under_repair ?? "—"} />
             </div>
-            <div className="section-heading"><div><h2>Asset categories</h2><p>Select a category to explore its asset register and analytics.</p></div><span className="section-tag">4 CATEGORIES</span></div>
-            <div className="category-grid">{categories.map(item => <button className="category-card" key={item.label} onClick={() => setCategory(item.label)}>
-              <div className="category-icon"><item.icon size={24}/></div><div className="category-copy"><h3>{item.label}</h3><p>{item.description}</p></div><div className="category-arrow">↗</div>
-              <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
-            </button>)}</div>
-            <div className="analytics-placeholder"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Asset analytics</h3><p>Power BI reports will be connected here with interactive category filters.</p></div><span>POWER BI</span></div>
+            <div className="dashboard-overview-note"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Operational overview</h3><p>Live totals are based on eligible asset records. Detailed category analysis and Power BI reporting are available separately under Reports &amp; Power BI.</p></div></div>
           </> : category ? <section className="asset-list-panel">
             <div className="asset-list-heading"><div><h2>{category} register</h2><p>Filtered records from the verified asset database.</p></div><button className="secondary-button" onClick={() => setCategory(null)}>Back to overview</button></div>
             {assetLoading ? <div className="table-message">Loading asset records…</div> : assetError ? <div className="table-message error-text">{assetError}</div> : assetRows.length === 0 ? <div className="table-message">No asset records are available in this category.</div> :
               <div className="table-scroll"><table className="asset-table"><thead><tr><th>ASSET ID</th><th>ASSET</th><th>STATUS</th><th>ASSIGNED TO</th><th>DEPARTMENT</th><th>LOCATION</th></tr></thead><tbody>
                 {assetRows.map((asset) => <tr key={asset.id}><td className="asset-code">{asset.asset_code}</td><td><b>{asset.name}</b><span>{[asset.make, asset.model].filter(Boolean).join(" ")}</span></td><td><span className={`status-pill status-${asset.status.toLowerCase().replaceAll(" ","-")}`}>{asset.status.replaceAll("_"," ")}</span></td><td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.department || "—"}</td><td>{asset.location || "—"}</td></tr>)}
               </tbody></table></div>}
-          </section> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : <div className="content-placeholder">
+          </section> : section === "Reports & Power BI" && !category ? <>
+            <div className="section-heading"><div><h2>Asset analytics</h2><p>Select a category to filter the asset analysis and detailed records.</p></div><span className="section-tag">POWER BI</span></div>
+            <div className="category-grid">{categories.map(item => <button className="category-card" key={item.label} onClick={() => setCategory(item.label)}>
+              <div className="category-icon"><item.icon size={24}/></div><div className="category-copy"><h3>{item.label}</h3><p>{item.description}</p></div><div className="category-arrow">↗</div>
+              <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
+            </button>)}</div>
+            <div className="powerbi-chart-grid">
+              {["Asset distribution by category","Asset status","Department allocation","Location-wise assets","Purchase history","Brand / manufacturer analysis","Asset age analysis","Assignment analysis","Repair analysis"].map(chart => <div className="powerbi-chart-placeholder" key={chart}><span>POWER BI REPORT</span><h3>{chart}</h3><p>Waiting for the approved Power BI workspace connection.</p></div>)}
+            </div>
+          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Excel Import" ? <ExcelImportManager instance={instance} account={account} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
