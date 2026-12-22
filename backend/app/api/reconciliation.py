@@ -14,7 +14,7 @@ SERIAL_REQUIRED = ("laptop", "desktop", "phone")
 @router.get("/alerts")
 def reconciliation_alerts(
     db: Session = Depends(get_db),
-    _user: dict[str, str] = Depends(require_roles("global_admin")),
+    _user: dict[str, str] = Depends(require_roles("admin")),
 ):
     alerts: list[dict] = []
     category = func.lower(func.trim(Asset.category))
