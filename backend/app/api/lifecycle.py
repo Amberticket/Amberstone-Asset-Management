@@ -107,10 +107,13 @@ def create_repair(
         created_by=user["email"],
         status="open",
     )
+    previous_status = asset.status
     asset.status = "repair"
     db.add(repair)
+    write_audit(db, user["email"], "asset.status_changed", "asset", asset.id,
+                {"status": previous_status}, {"status": asset.status, "asset_code": asset.asset_code})
     write_audit(db, user["email"], "asset.repair_opened", "repair", repair.id,
-                None, {"asset_id": asset_id, "status": "open"})
+                None, {"asset_id": asset_id, "asset_code": asset.asset_code, "status": "open", "issue_description": repair.issue_description, "vendor_name": repair.vendor_name, "estimated_cost": repair.estimated_cost})
     db.commit()
     db.refresh(repair)
     return repair
@@ -139,7 +142,11 @@ def update_repair(
             Repair.status.in_(("open", "in_progress")),
         ))
         if asset and asset.status.lower() == "repair" and other_open_repair is None:
+            previous_asset_status = asset.status
             asset.status = "stock"
+            write_audit(db, user["email"], "asset.status_changed", "asset", asset.id,
+                        {"status": previous_asset_status, "asset_code": asset.asset_code},
+                        {"status": asset.status, "asset_code": asset.asset_code})
     write_audit(db, user["email"], "asset.repair_updated", "repair", repair.id, before,
                 {"status": repair.status, "actual_cost": repair.actual_cost, "notes": repair.notes})
     db.commit()
