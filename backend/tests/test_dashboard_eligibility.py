@@ -93,3 +93,50 @@ def test_asset_id_counters_are_category_specific_and_increment():
         assert next_asset_code(db, "Desktop") == "DESK-0001"
         assert next_asset_code(db, "Phone") == "PHN-0001"
         db.commit()
+
+
+def test_io_device_fields_follow_the_approved_category_rules():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import IODeviceCreate
+
+    keyboard = IODeviceCreate(device_category="keyboard", model="KB216", connection_type="Wired")
+    assert keyboard.model == "KB216"
+    assert keyboard.connection_type == "Wired"
+    assert keyboard.make is None
+    assert keyboard.storage_capacity is None
+
+    pendrive = IODeviceCreate(
+        device_category="pendrive",
+        model="Ultra",
+        make="SanDisk",
+        storage_capacity="64 GB",
+    )
+    assert pendrive.make == "SanDisk"
+    assert pendrive.storage_capacity == "64 GB"
+
+    with pytest.raises(ValidationError):
+        IODeviceCreate(device_category="mouse", model="MS116", connection_type="Wired", make="Dell")
+    with pytest.raises(ValidationError):
+        IODeviceCreate(device_category="harddisk", model="Expansion", make="Seagate")
+
+
+def test_io_device_asset_id_prefixes_are_independent():
+    from app.models import AssetIdSequence
+    from app.services.asset_ids import next_asset_code
+
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        db.add_all([
+            AssetIdSequence(prefix="KBD", last_value=0),
+            AssetIdSequence(prefix="MOU", last_value=0),
+            AssetIdSequence(prefix="PEN", last_value=0),
+            AssetIdSequence(prefix="HDD", last_value=0),
+        ])
+        db.commit()
+        assert next_asset_code(db, "keyboard") == "KBD-0001"
+        assert next_asset_code(db, "mouse") == "MOU-0001"
+        assert next_asset_code(db, "pendrive") == "PEN-0001"
+        assert next_asset_code(db, "harddisk") == "HDD-0001"
+        db.commit()
