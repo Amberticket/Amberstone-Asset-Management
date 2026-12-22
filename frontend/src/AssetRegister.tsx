@@ -9,6 +9,7 @@ type Props = {
   instance: IPublicClientApplication;
   account: AccountInfo;
   isAdmin: boolean;
+  initialSearch?: string;
 };
 
 type MajorCategory = "Laptop" | "Desktop" | "Tablet" | "Printer" | "Phone";
@@ -24,7 +25,7 @@ function normaliseCategory(value: string): MajorCategory {
   return "Laptop";
 }
 
-export default function AssetRegister({ instance, account, isAdmin }: Props) {
+export default function AssetRegister({ instance, account, isAdmin, initialSearch = "" }: Props) {
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -59,6 +60,7 @@ export default function AssetRegister({ instance, account, isAdmin }: Props) {
     }
   }
 
+  useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
   useEffect(() => { void refresh(); }, [account, instance, search]);
 
   function resetForm() {
