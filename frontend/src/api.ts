@@ -49,6 +49,8 @@ export type AssetRecord = {
   department: string | null;
   location: string | null;
   purchase_date: string | null;
+  vendor_name?: string | null;
+  specification?: string | null;
 };
 
 
