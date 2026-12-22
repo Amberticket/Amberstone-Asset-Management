@@ -23,6 +23,7 @@ export default function HistoryWorkspace({ instance, account }: {
   account: AccountInfo;
 }) {
   const [events, setEvents] = useState<AuditRecord[]>([]);
+  const [hasMore, setHasMore] = useState(false);
   const [search, setSearch] = useState("");
   const [entityType, setEntityType] = useState("");
   const [action, setAction] = useState("");
@@ -44,7 +45,10 @@ export default function HistoryWorkspace({ instance, account }: {
       if (actor.trim()) params.set("actor", actor.trim());
       if (dateFrom) params.set("date_from", new Date(dateFrom + "T00:00:00").toISOString());
       if (dateTo) params.set("date_to", new Date(dateTo + "T23:59:59").toISOString());
-      setEvents(await apiFetch<AuditRecord[]>(instance, account, `/api/audit-events?${params.toString()}`));
+      params.set("offset", "0");
+      const rows = await apiFetch<AuditRecord[]>(instance, account, `/api/audit-events?${params.toString()}`);
+      setEvents(rows);
+      setHasMore(rows.length === 500);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -59,7 +63,29 @@ export default function HistoryWorkspace({ instance, account }: {
     setExpanded(null);
     setLoading(true); setError("");
     try {
-      setEvents(await apiFetch<AuditRecord[]>(instance, account, "/api/audit-events?limit=500"));
+      const rows = await apiFetch<AuditRecord[]>(instance, account, "/api/audit-events?limit=500&offset=0");
+      setEvents(rows);
+      setHasMore(rows.length === 500);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadMore() {
+    setLoading(true); setError("");
+    try {
+      const params = new URLSearchParams({ limit: "500", offset: String(events.length) });
+      if (search.trim()) params.set("search", search.trim());
+      if (entityType) params.set("entity_type", entityType);
+      if (action.trim()) params.set("action", action.trim());
+      if (actor.trim()) params.set("actor", actor.trim());
+      if (dateFrom) params.set("date_from", new Date(dateFrom + "T00:00:00").toISOString());
+      if (dateTo) params.set("date_to", new Date(dateTo + "T23:59:59").toISOString());
+      const rows = await apiFetch<AuditRecord[]>(instance, account, `/api/audit-events?${params.toString()}`);
+      setEvents(current => [...current, ...rows]);
+      setHasMore(rows.length === 500);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -102,6 +128,7 @@ export default function HistoryWorkspace({ instance, account }: {
         </Fragment>;
       })}</tbody>
     </table></div>}
+    {hasMore && !loading && <div className="history-load-more"><button className="secondary-button" onClick={() => void loadMore()}>Load more history</button></div>}
     <div className="assignment-note"><HistoryIcon size={15}/> History is read-only. Each saved change is recorded by the backend with the signed-in administrator identity and timestamp.</div>
   </section>;
 }
