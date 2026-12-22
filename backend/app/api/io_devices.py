@@ -100,6 +100,14 @@ def assign_io_device(
         if major_asset is None:
             raise HTTPException(status_code=404, detail="Linked major Asset ID not found.")
         linked_asset_id = major_asset.id
+        if major_asset.assigned_employee_email and payload.employee_email:
+            if major_asset.assigned_employee_email.strip().lower() != payload.employee_email.strip().lower():
+                raise HTTPException(status_code=409, detail="The I/O device employee must match the linked major asset assignment.")
+        if major_asset.assigned_employee_name:
+            if major_asset.assigned_employee_name.strip().casefold() != payload.employee_name.strip().casefold():
+                raise HTTPException(status_code=409, detail="The I/O device employee must match the linked major asset assignment.")
+        device.location = device.location or major_asset.location
+        device.department = payload.department or major_asset.department
 
     assignment = IODeviceAssignment(
         id=str(uuid4()),
