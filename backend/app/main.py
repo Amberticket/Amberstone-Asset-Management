@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .api.assets import router as assets_router
 from .api.dashboard import router as dashboard_router
 from .api.io_devices import router as io_devices_router
+from .api.imports import router as imports_router
 from .api.public_assets import router as public_assets_router
 from .api.reconciliation import router as reconciliation_router
 from .config import get_settings
@@ -24,6 +25,7 @@ app.add_middleware(
 app.include_router(assets_router)
 app.include_router(dashboard_router)
 app.include_router(io_devices_router)
+app.include_router(imports_router)
 app.include_router(public_assets_router)
 app.include_router(reconciliation_router)
 
