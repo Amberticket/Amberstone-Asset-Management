@@ -8,6 +8,10 @@ on:
       - ".github/workflows/deploy-asset-api.yml"
   workflow_dispatch:
 
+concurrency:
+  group: amberstone-asset-api-deploy
+  cancel-in-progress: true
+
 permissions:
   contents: read
   id-token: write
