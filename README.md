@@ -37,3 +37,21 @@ The legacy Users view is intentionally excluded.
 
 ## Migration safety
 No production data has been copied and no live resources have been changed. The legacy portal must remain available until the replacement passes data reconciliation, permission tests, workflow acceptance and rollback verification.
+
+## Asset identification and counting
+- Major asset ID prefixes: Laptop `LAP-0001`, Desktop `DESK-0001`, Tablet `TAB-0001`, Printer `PRN-0001`, Phone `PHN-0001`.
+- Each category has an independent four-digit sequence. IDs are permanent and never reused. Asset ID is distinct from the manufacturer serial number.
+- Every individual major asset receives a unique QR code.
+- Laptop, Desktop and Phone count only when a non-blank serial number is present. Tablet and Printer are serial-number exceptions and can count without a serial number. Missing required serial numbers and duplicate serial numbers create reconciliation alerts.
+- I/O devices are tracked separately and are not added to major-asset totals.
+
+## I/O devices
+- Keyboard: Model and Type (Wired/Wireless) only.
+- Mouse: Model and Type (Wired/Wireless) only.
+- Pendrive: Storage, Make and Model.
+- Harddisk: Storage, Make and Model.
+- No serial number is required for I/O devices.
+- Each individually tracked I/O device can be assigned to an employee, linked to a major Asset ID and shown on printed Assign, Return and Surrender forms. Return state and history are tracked per device.
+
+## Public QR asset page
+The public read-only HTML page shows only Asset ID, category, make, model, serial number when available, and approved static technical specifications. It does not show asset status, assigned-user information, department, assignment/return/surrender history, or internal notes.
