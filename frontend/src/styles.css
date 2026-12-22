@@ -55,3 +55,17 @@
 .assignment-note{display:flex;align-items:center;gap:8px;padding:13px 15px;margin-top:16px;border:1px solid var(--line);border-radius:7px;background:#fbf9f3;color:#657187;font-size:10px}
 .print-form-button{display:flex;align-items:center;gap:8px}
 @media(max-width:720px){.assignment-panel{padding:14px}}
+
+.excel-import-panel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:20px;box-shadow:0 3px 12px #35290a08}
+.excel-safety-note{display:flex;align-items:flex-start;gap:10px;padding:13px 15px;background:#fbf9f3;border:1px solid var(--line);border-radius:7px;color:#657187;font-size:10px;line-height:1.6;margin:15px 0}
+.excel-safety-note svg{color:#92763b;flex:none}
+.excel-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.excel-stats>div{background:#fbf9f3;border:1px solid var(--line);border-radius:7px;padding:13px}
+.excel-stats span,.excel-stats strong{display:block}.excel-stats span{font-size:9px;color:#7b8491}.excel-stats strong{font-size:21px;color:var(--navy);margin-top:5px}
+.excel-issue-list{border:1px solid var(--line);border-radius:7px;padding:14px;margin:12px 0}
+.excel-issue-list h3{font-size:12px;margin:0 0 9px;color:var(--navy)}
+.excel-issue-list div{font-size:10px;color:#657187;padding:6px 0;border-top:1px solid #f0ece4}
+.excel-commit-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid var(--line);padding-top:16px;margin-top:17px}
+.excel-commit-bar span{font-size:9px;color:#7b8491}.excel-commit-bar code{color:#92763b}
+.excel-result{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}.excel-result h3{font-size:14px}.excel-result p{font-size:10px;color:var(--muted)}
+@media(max-width:720px){.excel-import-panel{padding:14px}.excel-commit-bar{align-items:flex-start;flex-direction:column}}
