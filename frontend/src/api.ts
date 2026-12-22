@@ -1,4 +1,4 @@
-import { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
+import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { loginRequest } from "./authConfig";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
