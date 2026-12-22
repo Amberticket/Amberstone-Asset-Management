@@ -22,6 +22,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   const [employeeEmail, setEmployeeEmail] = useState("");
   const [department, setDepartment] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lastAssignedAssetCode, setLastAssignedAssetCode] = useState("");
 
   async function refresh() {
     setLoading(true);
@@ -71,7 +72,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
             department: department.trim() || null,
           }),
         });
-        await openPrintPage(instance, account, `/api/io-devices/print/asset/${encodeURIComponent(selected.asset_code)}?form_type=assign`);
+        setLastAssignedAssetCode(selected.asset_code);
       } else {
         await apiFetch(instance, account, `/api/assets/${selected.id}/${mode}`, { method: "POST" });
       }
@@ -89,6 +90,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
       <div><h2>Asset Assignments</h2><p>Assign, return and surrender assets with linked I/O device details on printed forms.</p></div>
     </div>
     {error && <div className="error-banner">{error}</div>}
+    {lastAssignedAssetCode && <div className="io-print-actions"><span>Assignment recorded for {lastAssignedAssetCode}</span><button onClick={() => openPrintPage(instance, account, `/api/io-devices/print/asset/${encodeURIComponent(lastAssignedAssetCode)}?form_type=assign`)}>Print Assign Form</button></div>}
     {selected && <form className="register-form" onSubmit={submit}>
       <h3>{mode === "assign" ? `Assign ${selected.asset_code}` : mode === "return" ? `Return ${selected.asset_code}` : `Surrender ${selected.asset_code}`}</h3>
       {mode === "assign" ? <div className="register-form-grid">
