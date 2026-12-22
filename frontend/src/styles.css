@@ -194,3 +194,12 @@
 .report-connection-note{display:grid;gap:5px;margin-top:15px;padding:13px 15px;border:1px solid var(--line);border-radius:7px;background:#fbf9f3}
 .report-connection-note b{font-size:10px;color:var(--navy)}.report-connection-note span{font-size:9px;color:var(--muted);line-height:1.6}
 @media(max-width:720px){.reports-panel{padding:14px}.report-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.report-chart-grid{grid-template-columns:1fr}}
+
+
+.employee-card-link{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:var(--navy);padding:0;font:600 10px Inter,Arial,sans-serif;cursor:pointer}
+.employee-card-link svg{color:#92763b}.employee-card-link:hover{text-decoration:underline}
+.employee-card-drawer{margin:14px 0;padding:17px;border:1px solid var(--line);border-radius:9px;background:#fbf9f3}
+.employee-card-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.employee-card-heading span{font-size:8px;letter-spacing:.1em;color:#92763b}.employee-card-heading h3{font-size:17px;margin:5px 0;color:var(--navy)}
+.employee-card-drawer h4{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--navy);margin:16px 0 8px}
+.employee-card-drawer>p{font-size:10px;color:var(--muted)}
