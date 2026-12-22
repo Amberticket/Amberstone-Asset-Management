@@ -21,7 +21,7 @@ import HistoryWorkspace from "./HistoryWorkspace";
 import ReportsWorkspace from "./ReportsWorkspace";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports & Power BI" | "History" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Asset Movements" | "Repairs & Maintenance" | "QR Verification" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Excel Import" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
@@ -32,7 +32,7 @@ const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Repairs & Maintenance", icon: Wrench },
   { label: "QR Verification", icon: QrCode },
   { label: "Lifecycle & Warranty", icon: Clock3 },
-  { label: "Reports & Power BI", icon: FileBarChart2 },
+  { label: "Reports", icon: FileBarChart2 },
   { label: "History", icon: History },
   { label: "Reconciliation Alerts", icon: AlertTriangle },
   { label: "Excel Import", icon: FileSpreadsheet },
