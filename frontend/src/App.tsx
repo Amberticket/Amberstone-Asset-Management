@@ -144,7 +144,7 @@ export default function App() {
   return <div className="app-shell">
     {sidebarOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setSidebarOpen(false)} />}
     <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
-      <div className="brand"><img className="brand-symbol brand-logo-sidebar" src="/amberstone-official.webp" alt="Amberstone Properties" /><div><strong>AMBERSTONE</strong><span>ASSET MANAGEMENT</span></div><button className="mobile-close" onClick={() => setSidebarOpen(false)}><X size={18}/></button></div>
+      <div className="brand"><img className="brand-logo-sidebar" src="/amberstone-official.webp" alt="Amberstone Properties" /><div><strong>AMBERSTONE</strong><span>ASSET MANAGEMENT</span></div><button className="mobile-close" onClick={() => setSidebarOpen(false)}><X size={18}/></button></div>
       <div className="nav-caption">WORKSPACE</div>
       <nav>{nav.filter(item => (!["Administration", "Reconciliation Alerts", "Excel Import", "Asset Intelligence", "Excel Reconciliation", "Technical Asset Profile", "3D Asset Explorer"].includes(item.label)) || isAdmin).map(item => {
         const Icon = item.icon;
