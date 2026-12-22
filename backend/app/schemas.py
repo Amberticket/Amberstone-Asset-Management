@@ -121,7 +121,7 @@ class IODeviceAssignmentCreate(BaseModel):
     employee_id: str | None = None
     employee_email: str | None = None
     department: str | None = None
-    major_asset_id: str | None = None
+    major_asset_code: str | None = None
     notes: str | None = None
 
 
