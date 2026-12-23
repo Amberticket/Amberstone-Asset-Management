@@ -131,7 +131,7 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
           employee_name: employee?.name ?? "",
           employee_id: employee?.employee_id ?? null,
           employee_email: employee?.email ?? null,
-          department: employee?.department ?? department.trim() || null,
+          department: employee?.department ?? (department.trim() || null),
           major_asset_code: majorAssetCode.trim() || null,
         }),
       });
