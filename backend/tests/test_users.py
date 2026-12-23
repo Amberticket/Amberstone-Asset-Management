@@ -11,6 +11,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.api import users
+from app.services.excel_import import REDACTED_VALUE, _sanitize_cell
 
 
 def test_graph_user_mapping_matches_vms_identity_fallback():
@@ -156,3 +157,11 @@ def test_graph_permission_failure_is_reported_with_request_id(monkeypatch):
     assert "User.Read.All" in error.value.detail
     assert "Authorization_RequestDenied" in error.value.detail
     assert "graph-request-123" in error.value.detail
+
+
+def test_excel_notes_redact_password_typos_and_credential_phrases():
+    assert _sanitize_cell("Description", "password recovery answer: example") == REDACTED_VALUE
+    assert _sanitize_cell("Description", "passwod recovery answer: example") == REDACTED_VALUE
+    assert _sanitize_cell("Description", "account login pass: example") == REDACTED_VALUE
+    assert _sanitize_cell("Description", "access token: example") == REDACTED_VALUE
+    assert _sanitize_cell("Description", "normal device condition: minor scratch") == "normal device condition: minor scratch"
