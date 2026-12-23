@@ -3,7 +3,7 @@ import { useMsal } from "@azure/msal-react";
 import {
   AlertTriangle, Boxes, BriefcaseBusiness, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
-  Keyboard, Laptop, LogOut, Menu, Monitor, PackageCheck, Printer, QrCode, Search,
+  Keyboard, Laptop, LogOut, Menu, Monitor, Printer, QrCode, Search,
   ShieldCheck, Tablet, Wrench, X,
 } from "lucide-react";
 import { apiFetch } from "./api";
@@ -205,7 +205,4 @@ export default function App() {
     </main>
   </div>;
 }
-
-function Stat({ icon: Icon, label, value }: { icon: typeof Boxes; label: string; value: string | number }) {
-  return <div className="stat-card"><div className="stat-top"><span>{label}</span><div className="stat-icon"><Icon size={18}/></div></div><strong>{value}</strong><div className="stat-foot">Awaiting verified asset data</div></div>;
-}
+\n
