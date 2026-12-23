@@ -117,7 +117,7 @@ def get_asset(
 @router.post("", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
 def create_asset(
     payload: AssetCreate,
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     if payload.asset_code:
@@ -144,7 +144,7 @@ def create_asset(
 def update_asset(
     asset_id: str,
     payload: AssetUpdate,
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     asset = db.get(Asset, asset_id)
@@ -171,7 +171,7 @@ def utc_now():
 def assign_asset(
     asset_id: str,
     payload: AssignmentCreate,
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     asset = db.get(Asset, asset_id)
@@ -252,7 +252,7 @@ def close_assignment(
 @router.post("/{asset_id}/return")
 def return_asset(
     asset_id: str,
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     return close_assignment(asset_id, "returned", user, db)
@@ -261,7 +261,7 @@ def return_asset(
 @router.post("/{asset_id}/surrender")
 def surrender_asset(
     asset_id: str,
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
     db: Session = Depends(get_db),
 ):
     return close_assignment(asset_id, "surrendered", user, db)

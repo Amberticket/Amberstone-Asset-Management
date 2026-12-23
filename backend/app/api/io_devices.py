@@ -90,7 +90,7 @@ def list_io_devices(
 def create_io_device(
     payload: IODeviceCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     asset_code = next_asset_code(db, payload.device_category)
     device = IODevice(
@@ -110,7 +110,7 @@ def update_io_device(
     device_id: str,
     payload: IODeviceUpdate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     device = db.get(IODevice, device_id)
     if device is None:
@@ -145,7 +145,7 @@ def assign_io_device(
     device_id: str,
     payload: IODeviceAssignmentCreate,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     device = db.get(IODevice, device_id)
     if device is None:
@@ -201,7 +201,7 @@ def assign_io_device(
 def return_io_device(
     device_id: str,
     db: Session = Depends(get_db),
-    user: dict[str, str] = Depends(require_roles("global_admin")),
+    user: dict[str, str] = Depends(require_roles("admin")),
 ):
     device = db.get(IODevice, device_id)
     if device is None:
