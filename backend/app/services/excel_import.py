@@ -42,7 +42,7 @@ HEADER_MAP = {
 LEGACY_ASSIGNMENT_HEADERS = ("1st assigned", "2nd assigned", "3rd assigned")
 REDACTED_VALUE = "[REDACTED: possible credentials removed]"
 CREDENTIAL_MARKERS = re.compile(
-    r"(?i)\b(?:password|passw(?:o|0)?rd|passwd|pwd|passcode|"
+    r"(?i)\b(?:password|passw[o0]?r?d|passwd|pwd|passcode|pass|"
     r"recovery\s+(?:answer|code|key)|account\s+(?:login|password|info|credentials?)|"
     r"login\s+(?:pass(?:word)?|credential)|access\s+token|api\s+key|secret)\b"
 )
