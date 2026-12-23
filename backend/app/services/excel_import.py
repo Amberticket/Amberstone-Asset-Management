@@ -5,11 +5,12 @@ from datetime import date, datetime
 from hashlib import sha256
 from io import BytesIO
 import json
+import os
 import re
 from typing import Any
 
 import httpx
-from azure.identity import DefaultAzureCredential
+from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 from openpyxl import load_workbook
 
 from ..config import get_settings
@@ -61,7 +62,15 @@ def fetch_sharepoint_workbook() -> bytes:
     if not settings.sharepoint_drive_id or not settings.sharepoint_item_id:
         raise RuntimeError("SharePoint drive and workbook item IDs are not configured.")
 
-    credential = DefaultAzureCredential(exclude_interactive_browser_credential=True)
+    # Match the employee-directory endpoint: in Azure App Service, always use
+    # the configured system-assigned managed identity, not an alternate credential.
+    if os.getenv("WEBSITE_INSTANCE_ID"):
+        credential = ManagedIdentityCredential(
+            client_id=settings.azure_managed_identity_client_id or None
+        )
+    else:
+        credential = DefaultAzureCredential(exclude_interactive_browser_credential=True)
+
     try:
         token = credential.get_token("https://graph.microsoft.com/.default")
         url = (
@@ -74,6 +83,19 @@ def fetch_sharepoint_workbook() -> bytes:
             timeout=90,
             follow_redirects=True,
         )
+        if response.status_code == 403:
+            try:
+                graph_error = response.json().get("error", {})
+            except (ValueError, AttributeError):
+                graph_error = {}
+            code = graph_error.get("code", "AccessDenied")
+            request_id = response.headers.get("request-id", "not supplied")
+            raise RuntimeError(
+                "Microsoft Graph denied workbook content access. "
+                f"Graph error: {code}; request ID: {request_id}. "
+                "The Asset API managed identity needs Microsoft Graph file access "
+                "(User.Read.All alone does not grant OneDrive/SharePoint file access)."
+            )
         response.raise_for_status()
         return response.content
     finally:
