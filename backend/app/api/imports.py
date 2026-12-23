@@ -148,7 +148,8 @@ def excel_import_commit(
         # Resolve these source rows first; this check runs before any database writes.
         missing_serial_rows = preview["missing_required_serial_rows"]
         duplicate_groups = preview["duplicate_serial_groups"]
-        if missing_serial_rows or duplicate_groups:
+        unsupported_rows = preview["unsupported_category_rows"]
+        if missing_serial_rows or duplicate_groups or unsupported_rows:
             details = []
             if missing_serial_rows:
                 details.append(
@@ -163,9 +164,14 @@ def excel_import_commit(
                         for item in duplicate_groups
                     )
                 )
+            if unsupported_rows:
+                details.append(
+                    "Unsupported or unmapped categories on Excel rows "
+                    + ", ".join(str(item["row_number"]) for item in unsupported_rows)
+                )
             raise HTTPException(
                 status_code=409,
-                detail="Import blocked; no records were changed. Reconcile the workbook first. "
+                detail="Import blocked; no records were changed. Reconcile every source row first. "
                 + " | ".join(details),
             )
 
