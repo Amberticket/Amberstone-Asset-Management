@@ -26,6 +26,13 @@ class AssetCreate(BaseModel):
     department: str | None = None
     notes: str | None = None
 
+    @model_validator(mode="after")
+    def validate_required_major_asset_serial(self):
+        category = self.category.strip().lower()
+        if category in ("laptop", "desktop", "phone") and not (self.serial_number or "").strip():
+            raise ValueError(f"A manufacturer serial number is required for {self.category}.")
+        return self
+
 
 class AssetUpdate(BaseModel):
     name: str | None = None
