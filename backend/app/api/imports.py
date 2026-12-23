@@ -144,6 +144,31 @@ def excel_import_commit(
         if preview["asset_rows"] != payload.expected_asset_rows:
             raise HTTPException(status_code=409, detail="The workbook asset row count changed after preview. Run preview again.")
 
+        # Never partially import records that violate the approved manufacturer-serial policy.
+        # Resolve these source rows first; this check runs before any database writes.
+        missing_serial_rows = preview["missing_required_serial_rows"]
+        duplicate_groups = preview["duplicate_serial_groups"]
+        if missing_serial_rows or duplicate_groups:
+            details = []
+            if missing_serial_rows:
+                details.append(
+                    "Missing required serial numbers on Excel rows "
+                    + ", ".join(str(item["row_number"]) for item in missing_serial_rows)
+                )
+            if duplicate_groups:
+                details.append(
+                    "Duplicate manufacturer serials: "
+                    + "; ".join(
+                        f'{item["serial_number"]} (rows {", ".join(str(n) for n in item["row_numbers"])})'
+                        for item in duplicate_groups
+                    )
+                )
+            raise HTTPException(
+                status_code=409,
+                detail="Import blocked; no records were changed. Reconcile the workbook first. "
+                + " | ".join(details),
+            )
+
         rows, digest = read_asset_rows(workbook_bytes)
         valid_rows = [row for row in rows if "unsupported_category" not in row]
         created = updated = unchanged = 0
