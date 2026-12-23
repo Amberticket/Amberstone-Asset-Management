@@ -150,9 +150,12 @@ def update_asset(
     asset = db.get(Asset, asset_id)
     if asset is None:
         raise HTTPException(status_code=404, detail="Asset not found.")
+    changes = payload.model_dump(exclude_unset=True)
+    if "serial_number" in changes and asset.category.strip().lower() in ("laptop", "desktop", "phone") and not (changes["serial_number"] or "").strip():
+        raise HTTPException(status_code=422, detail="A manufacturer serial number is required for this asset category.")
     before = snapshot(asset)
     employee_before = employee_snapshot(asset)
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in changes.items():
         setattr(asset, field, value)
     after = snapshot(asset)
     if before != after:
