@@ -5,11 +5,13 @@ from datetime import date, datetime
 from hashlib import sha256
 from io import BytesIO
 import json
+import logging
 import os
 import re
 from typing import Any
 
 import httpx
+import jwt
 from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
 from openpyxl import load_workbook
 
@@ -45,6 +47,8 @@ CREDENTIAL_MARKERS = re.compile(
     r"login\s+(?:pass(?:word)?|credential)|access\s+token|api\s+key|secret)\b"
 )
 
+logger = logging.getLogger(__name__)
+
 SUPPORTED_CATEGORIES = {
     "laptop": "Laptop",
     "desktop": "Desktop",
@@ -73,6 +77,16 @@ def fetch_sharepoint_workbook() -> bytes:
 
     try:
         token = credential.get_token("https://graph.microsoft.com/.default")
+        claims = jwt.decode(
+            token.token,
+            options={"verify_signature": False, "verify_aud": False, "verify_exp": False},
+        )
+        logger.info(
+            "SharePoint workbook Graph token diagnostics: oid=%s roles=%s audience=%s",
+            claims.get("oid", "unknown"),
+            claims.get("roles", []),
+            claims.get("aud", "unknown"),
+        )
         url = (
             "https://graph.microsoft.com/v1.0/drives/"
             f"{settings.sharepoint_drive_id}/items/{settings.sharepoint_item_id}/content"
@@ -83,20 +97,28 @@ def fetch_sharepoint_workbook() -> bytes:
             timeout=90,
             follow_redirects=True,
         )
-        if response.status_code == 403:
+        if response.status_code != 200:
             try:
                 graph_error = response.json().get("error", {})
             except (ValueError, AttributeError):
                 graph_error = {}
-            code = graph_error.get("code", "AccessDenied")
-            request_id = response.headers.get("request-id", "not supplied")
-            raise RuntimeError(
-                "Microsoft Graph denied workbook content access. "
-                f"Graph error: {code}; request ID: {request_id}. "
-                "The Asset API managed identity needs Microsoft Graph file access "
-                "(User.Read.All alone does not grant OneDrive/SharePoint file access)."
+            code = graph_error.get("code", "NonJsonResponse")
+            message = str(graph_error.get("message", ""))[:300]
+            request_id = (
+                response.headers.get("request-id")
+                or response.headers.get("client-request-id")
+                or "not supplied"
             )
-        response.raise_for_status()
+            logger.error(
+                "SharePoint workbook download failed: status=%s code=%s request_id=%s final_host=%s",
+                response.status_code, code, request_id, response.url.host,
+            )
+            raise RuntimeError(
+                "Microsoft Graph workbook download failed. "
+                f"HTTP {response.status_code}; Graph error: {code}; "
+                f"request ID: {request_id}; response host: {response.url.host}; "
+                f"message: {message}. Check managed identity Graph token roles and site read grant."
+            )
         return response.content
     finally:
         credential.close()
