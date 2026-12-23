@@ -71,7 +71,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
   }
 
   useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
-  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);\n  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
+  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
   useEffect(() => { apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary").then(setSummary).catch(() => undefined); }, [account, instance]);
   useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
 
