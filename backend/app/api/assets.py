@@ -87,7 +87,16 @@ def list_assets(
         else:
             query = query.where(func.lower(Asset.category) == category_key)
     if asset_status:
-        query = query.where(func.lower(Asset.status) == asset_status.strip().lower())
+        status_key = asset_status.strip().lower()
+        status_aliases = {
+            "active": ("active", "assigned", "in use", "in_use"),
+            "stock": ("stock", "available"),
+            "backup stock": ("backup stock", "backup_stock"),
+            "fresh stock": ("fresh stock", "fresh_stock", "new stock", "new_stock"),
+            "repair": ("repair", "under repair", "under_repair", "maintenance"),
+            "scrap": ("scrap", "scrapped", "retired"),
+        }
+        query = query.where(func.lower(func.trim(Asset.status)).in_(status_aliases.get(status_key, (status_key,))))
     if search:
         term = f"%{search.strip()}%"
         query = query.where(or_(
