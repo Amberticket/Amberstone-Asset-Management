@@ -1,8 +1,12 @@
 import asyncio
 import logging
+import os
 import time
 
-from azure.identity import DefaultAzureCredential
+from azure.identity import DefaultAzureCredential, ManagedIdentityCredential
+import jwt
+
+from ..config import get_settings
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 
@@ -81,9 +85,27 @@ async def list_microsoft_365_users(_admin: dict[str, str] = Depends(require_role
 
         credential = None
         try:
-            credential = DefaultAzureCredential()
+            # In App Service, select the system-assigned managed identity explicitly.
+            # DefaultAzureCredential can select another credential source when present.
+            if os.getenv("WEBSITE_INSTANCE_ID"):
+                settings = get_settings()
+                credential = ManagedIdentityCredential(
+                    client_id=settings.azure_managed_identity_client_id or None
+                )
+            else:
+                credential = DefaultAzureCredential()
             token = await asyncio.to_thread(
                 credential.get_token, "https://graph.microsoft.com/.default"
+            )
+            token_claims = jwt.decode(
+                token.token,
+                options={"verify_signature": False, "verify_aud": False, "verify_exp": False},
+            )
+            graph_roles = token_claims.get("roles", [])
+            graph_oid = token_claims.get("oid", "unknown")
+            logger.info(
+                "Graph app token identity diagnostics: oid=%s roles=%s audience=%s",
+                graph_oid, graph_roles, token_claims.get("aud", "unknown"),
             )
             headers = {"Authorization": f"Bearer {token.token}"}
             url = "https://graph.microsoft.com/v1.0/users"
@@ -109,7 +131,8 @@ async def list_microsoft_365_users(_admin: dict[str, str] = Depends(require_role
                                 "Microsoft Graph denied the Asset API managed identity. "
                                 "Grant Microsoft Graph User.Read.All application permission "
                                 "to the amberstone-asset-api managed identity and grant admin consent. "
-                                f"Graph error: {code}; request ID: {request_id}."
+                                f"Graph error: {code}; request ID: {request_id}. "
+                                f"Token object ID: {graph_oid}; application roles: {graph_roles}."
                             )
                         elif response.status_code == 429:
                             detail = (
