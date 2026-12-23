@@ -356,3 +356,11 @@
 .qr-selected-asset h3 { margin: 8px 0 5px; color: #142643; }
 .qr-selected-asset p { margin: 0; color: #687487; font-size: 13px; }
 .qr-selected-asset .register-form-actions { margin-top: 18px; }
+
+
+/* Keep the full workspace navigation reachable on shorter screens. */
+.sidebar{overflow:hidden}
+.sidebar nav{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:#d4b87166 transparent}
+.sidebar nav::-webkit-scrollbar{width:5px}
+.sidebar nav::-webkit-scrollbar-thumb{background:#d4b87166;border-radius:8px}
+.sidebar-bottom{flex:0 0 auto}
