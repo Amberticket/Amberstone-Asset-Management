@@ -1,24 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { Search } from "lucide-react";
-import { apiFetch } from "./api";
-
-type DirectoryEmployee = { id: string; name: string; email: string; employee_id: string | null; job_title: string | null; department: string | null };
+import { useEmployeeDirectory } from "./employeeDirectory";
 
 export default function UserManagement({ instance, account }: { instance: IPublicClientApplication; account: AccountInfo }) {
-  const [users, setUsers] = useState<DirectoryEmployee[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { employees: users, loading, error } = useEmployeeDirectory(instance, account);
   const [search, setSearch] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    apiFetch<DirectoryEmployee[]>(instance, account, "/api/admin/users")
-      .then(rows => { if (active) setUsers(rows); })
-      .catch((e: Error) => { if (active) setError(e.message); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [instance, account]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
