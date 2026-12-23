@@ -14,7 +14,7 @@ type Props = {
 
 type MajorCategory = "Laptop" | "Desktop" | "Tablet" | "Printer" | "Phone";
 const categories: MajorCategory[] = ["Laptop", "Desktop", "Tablet", "Printer", "Phone"];
-const statuses = ["Active", "Stock", "Backup stock", "Repair", "Scrap"];
+const statuses = ["Active", "Stock", "Backup stock", "Fresh stock", "Repair", "Scrap"];
 
 function normaliseCategory(value: string): MajorCategory {
   const key = value.toLowerCase();
@@ -25,7 +25,7 @@ function normaliseCategory(value: string): MajorCategory {
   return "Laptop";
 }
 
-export default function AssetRegister({ instance, account, isAdmin, initialSearch = "" }: Props) {
+export default function AssetRegister({ instance, account, isAdmin, initialSearch = "", initialStatus = "" }: Props) {
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -70,12 +70,12 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     }
   }
 
-  useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
+  useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);\n  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
   useEffect(() => { apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary").then(setSummary).catch(() => undefined); }, [account, instance]);
   useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
 
   function resetForm() {
-    setEditing(null); setCategory("Laptop"); setName(""); setMake(""); setModel("");
+    setEditing(null); setCategory("Laptop"); setMake(""); setModel("");
     setSerialNumber(""); setOperatingSystem(""); setEncryption(""); setSpecification(""); setLocation(""); setDepartment("");
     setVendor(""); setPurchaseDate(""); setAssetStatus("Stock");
   }
@@ -103,7 +103,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     setSaving(true);
     setError("");
     const payload = {
-      name: name.trim(),
+      name: [make.trim(), model.trim()].filter(Boolean).join(" ") || category,
       category,
       make: make.trim() || null,
       model: model.trim() || null,
@@ -204,7 +204,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
       <thead><tr><th>ASSET ID</th><th>CATEGORY</th><th>MAKE / MODEL</th><th>SERIAL NUMBER</th><th>STATUS</th><th>ASSIGNED TO</th><th>LOCATION</th>{isAdmin && <th>ACTIONS</th>}<th>HISTORY</th><th>QR</th></tr></thead>
       <tbody>{assets.map(asset => <tr key={asset.id} className={selectedAsset?.id === asset.id ? "asset-row-selected" : ""} onClick={() => setSelectedAsset(selectedAsset?.id === asset.id ? null : asset)}>
         <td className="asset-code">{asset.asset_code}</td><td>{asset.category}</td>
-        <td><b>{asset.make || "—"}</b><span>{asset.model || asset.name}</span></td>
+        <td><b>{asset.make || "—"}</b><span>{asset.model || "—"}</span></td>
         <td>{asset.serial_number || "—"}</td><td><span className="status-pill">{asset.status}</span></td>
         <td>{asset.assigned_employee_name || "Unassigned"}</td><td>{asset.location || "—"}</td>
         {isAdmin && <td onClick={e => e.stopPropagation()}><button className="qr-button" title="Edit asset details" onClick={() => startEdit(asset)}><Pencil size={15}/></button></td>}
@@ -215,7 +215,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     {selectedAsset && <div className="asset-detail-panel">
       <div className="asset-detail-heading"><div><span>ASSET DETAILS</span><h3>{selectedAsset.asset_code}</h3></div><button className="secondary-button" onClick={() => setSelectedAsset(null)}>Close</button></div>
       <div className="asset-detail-grid">
-        <div><span>Asset / Device name</span><b>{selectedAsset.name}</b></div><div><span>Category</span><b>{selectedAsset.category}</b></div>
+        <div><span>Category</span><b>{selectedAsset.category}</b></div>
         <div><span>Make / Model</span><b>{[selectedAsset.make,selectedAsset.model].filter(Boolean).join(" · ") || "—"}</b></div>
         <div><span>Serial number</span><b>{selectedAsset.serial_number || "—"}</b></div><div><span>Device name</span><b>{selectedAsset.desktop_name || "—"}</b></div>
         <div><span>Status</span><b>{selectedAsset.status}</b></div><div><span>Assigned employee</span><b>{selectedAsset.assigned_employee_name || "Unassigned"}</b></div>
