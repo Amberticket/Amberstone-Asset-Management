@@ -96,5 +96,5 @@ def dashboard_summary(
         "assigned_assets": assigned,
         "available_stock": available,
         "under_repair": repair,
-        "categories": categories,
+        "categories": categories,\n        "status_counts": status_counts,
     }
