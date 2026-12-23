@@ -16,8 +16,16 @@ export async function apiFetch<T>(
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(detail || `Request failed (${response.status})`);
+    const body = await response.text();
+    let message = body;
+    try {
+      const payload = JSON.parse(body) as { detail?: unknown; message?: unknown };
+      if (typeof payload.detail === "string") message = payload.detail;
+      else if (typeof payload.message === "string") message = payload.message;
+    } catch {
+      // Preserve a plain-text API error response as-is.
+    }
+    throw new Error(message || `Request failed (${response.status})`);
   }
   return response.json() as Promise<T>;
 }
