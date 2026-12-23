@@ -10,6 +10,7 @@ type Props = {
   account: AccountInfo;
   isAdmin: boolean;
   initialSearch?: string;
+  initialStatus?: string;
 };
 
 type MajorCategory = "Laptop" | "Desktop" | "Tablet" | "Printer" | "Phone";
@@ -41,7 +42,6 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
   const [editing, setEditing] = useState<AssetRecord | null>(null);
   const [saving, setSaving] = useState(false);
   const [category, setCategory] = useState<MajorCategory>("Laptop");
-  const [name, setName] = useState("");
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
@@ -70,7 +70,8 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
     }
   }
 
-  useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);\n  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
+  useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
+  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);\n  useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
   useEffect(() => { apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary").then(setSummary).catch(() => undefined); }, [account, instance]);
   useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
 
@@ -83,7 +84,6 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
   function startEdit(asset: AssetRecord) {
     setEditing(asset);
     setCategory(normaliseCategory(asset.category));
-    setName(asset.name);
     setMake(asset.make || "");
     setModel(asset.model || "");
     setSerialNumber(asset.serial_number || "");
@@ -166,7 +166,6 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
       <h3>{editing ? `Edit ${editing.asset_code}` : "Register major asset"}</h3>
       <div className="register-form-grid">
         <label>Category<select value={category} disabled={Boolean(editing)} onChange={e => setCategory(e.target.value as MajorCategory)}>{categories.map(item => <option key={item}>{item}</option>)}</select></label>
-        <label>Asset name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Dell Latitude Laptop" /></label>
         <label>Make<input value={make} onChange={e => setMake(e.target.value)} /></label>
         <label>Model<input value={model} onChange={e => setModel(e.target.value)} /></label>
         <label>Serial number<input required={["Laptop", "Desktop", "Phone"].includes(category)} value={serialNumber} onChange={e => setSerialNumber(e.target.value)} placeholder={["Laptop", "Desktop", "Phone"].includes(category) ? "Manufacturer serial number (required)" : "Optional for Tabs and Printers"} /></label>
