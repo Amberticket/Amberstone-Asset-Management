@@ -97,10 +97,15 @@ async def list_microsoft_365_users(_admin: dict[str, str] = Depends(require_role
             token = await asyncio.to_thread(
                 credential.get_token, "https://graph.microsoft.com/.default"
             )
-            token_claims = jwt.decode(
-                token.token,
-                options={"verify_signature": False, "verify_aud": False, "verify_exp": False},
-            )
+            # Test credentials and non-JWT token providers may return opaque values.
+            # Diagnostics must never prevent the Graph request itself.
+            try:
+                token_claims = jwt.decode(
+                    token.token,
+                    options={"verify_signature": False, "verify_aud": False, "verify_exp": False},
+                )
+            except jwt.PyJWTError:
+                token_claims = {}
             graph_roles = token_claims.get("roles", [])
             graph_oid = token_claims.get("oid", "unknown")
             logger.info(
