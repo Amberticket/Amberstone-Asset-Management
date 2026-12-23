@@ -4,6 +4,7 @@ import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser"
 import { HardDrive, Keyboard, Mouse, Pencil, Plus, Search, Usb } from "lucide-react";
 import { apiFetch, openPrintPage } from "./api";
 import type { IODeviceRecord } from "./api";
+import EmployeePicker, { type DirectoryEmployee } from "./EmployeePicker";
 
 type Props = {
   instance: IPublicClientApplication;
@@ -38,9 +39,7 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
   const [storage, setStorage] = useState("");
   const [location, setLocation] = useState("");
   const [department, setDepartment] = useState("");
-  const [employeeName, setEmployeeName] = useState("");
-  const [employeeId, setEmployeeId] = useState("");
-  const [employeeEmail, setEmployeeEmail] = useState("");
+  const [employee, setEmployee] = useState<DirectoryEmployee | null>(null);
   const [majorAssetCode, setMajorAssetCode] = useState("");
   const [saving, setSaving] = useState(false);
   const [lastFormAssetCode, setLastFormAssetCode] = useState("");
@@ -129,16 +128,16 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
       await apiFetch(instance, account, `/api/io-devices/${assigning.id}/assign`, {
         method: "POST",
         body: JSON.stringify({
-          employee_name: employeeName.trim(),
-          employee_id: employeeId.trim() || null,
-          employee_email: employeeEmail.trim() || null,
-          department: department.trim() || null,
+          employee_name: employee?.name ?? "",
+          employee_id: employee?.employee_id ?? null,
+          employee_email: employee?.email ?? null,
+          department: employee?.department ?? (department.trim() || null),
           major_asset_code: majorAssetCode.trim() || null,
         }),
       });
       setLastFormAssetCode(majorAssetCode.trim());
       setAssigning(null);
-      setEmployeeName(""); setEmployeeId(""); setEmployeeEmail(""); setMajorAssetCode("");
+      setEmployee(null); setMajorAssetCode("");
       await refresh();
     } catch (e) {
       setError((e as Error).message);
@@ -223,12 +222,10 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
     {assigning && <form className="io-form-panel" onSubmit={assignDevice}>
       <div className="io-form-title">Assign {assigning.asset_code}</div>
       <div className="io-form-grid">
-        <label>Employee name<input required value={employeeName} onChange={e => setEmployeeName(e.target.value)} /></label>
-        <label>Employee ID<input value={employeeId} onChange={e => setEmployeeId(e.target.value)} /></label>
-        <label>Employee email<input type="email" value={employeeEmail} onChange={e => setEmployeeEmail(e.target.value)} /></label>
+        <EmployeePicker instance={instance} account={account} value={employee?.id ?? ""} onChange={setEmployee} />
         <label>Major Asset ID (optional)<input placeholder="e.g. LAP-0001" value={majorAssetCode} onChange={e => setMajorAssetCode(e.target.value)} /></label>
       </div>
-      <div className="io-form-actions"><button type="button" className="secondary-button" onClick={() => setAssigning(null)}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : "Assign device"}</button></div>
+      <div className="io-form-actions"><button type="button" className="secondary-button" onClick={() => setAssigning(null)}>Cancel</button><button className="primary-button" disabled={saving || !employee}>{saving ? "Saving…" : "Assign device"}</button></div>
     </form>}
     {lastFormAssetCode && <div className="io-print-actions"><span>Forms for {lastFormAssetCode}</span><button onClick={() => printForm("assign")}>Print Assign</button><button onClick={() => printForm("return")}>Print Return</button><button onClick={() => printForm("surrender")}>Print Surrender</button></div>}
     <div className="io-filter-bar">

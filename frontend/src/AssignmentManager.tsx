@@ -4,6 +4,7 @@ import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser"
 import { ClipboardList, History, Printer, UserRound, X } from "lucide-react";
 import { apiFetch, openPrintPage } from "./api";
 import type { AssetRecord } from "./api";
+import EmployeePicker, { type DirectoryEmployee } from "./EmployeePicker";
 
 type Mode = "assign" | "return" | "surrender";
 
@@ -17,10 +18,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<AssetRecord | null>(null);
   const [mode, setMode] = useState<Mode>("assign");
-  const [employeeName, setEmployeeName] = useState("");
-  const [employeeId, setEmployeeId] = useState("");
-  const [employeeEmail, setEmployeeEmail] = useState("");
-  const [department, setDepartment] = useState("");
+  const [employee, setEmployee] = useState<DirectoryEmployee | null>(null);
   const [saving, setSaving] = useState(false);
   const [lastAssignedAssetCode, setLastAssignedAssetCode] = useState("");
   const [employeeCard, setEmployeeCard] = useState<AssetRecord | null>(null);
@@ -44,10 +42,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   function openAction(asset: AssetRecord, nextMode: Mode) {
     setSelected(asset);
     setMode(nextMode);
-    setEmployeeName(asset.assigned_employee_name || "");
-    setEmployeeId("");
-    setEmployeeEmail("");
-    setDepartment(asset.department || "");
+    setEmployee(null);
   }
 
   async function openEmployeeCard(asset: AssetRecord) {
@@ -79,10 +74,10 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
         await apiFetch(instance, account, `/api/assets/${selected.id}/assign`, {
           method: "POST",
           body: JSON.stringify({
-            employee_name: employeeName.trim(),
-            employee_id: employeeId.trim() || null,
-            employee_email: employeeEmail.trim() || null,
-            department: department.trim() || null,
+            employee_name: employee?.name ?? "",
+            employee_id: employee?.employee_id ?? null,
+            employee_email: employee?.email ?? null,
+            department: employee?.department ?? null,
           }),
         });
         setLastAssignedAssetCode(selected.asset_code);
@@ -118,17 +113,15 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
     {selected && <form className="register-form" onSubmit={submit}>
       <h3>{mode === "assign" ? `Assign ${selected.asset_code}` : mode === "return" ? `Return ${selected.asset_code}` : `Surrender ${selected.asset_code}`}</h3>
       {mode === "assign" ? <div className="register-form-grid">
-        <label>Employee name<input required value={employeeName} onChange={e => setEmployeeName(e.target.value)} /></label>
-        <label>Employee ID<input value={employeeId} onChange={e => setEmployeeId(e.target.value)} /></label>
-        <label>Employee email<input type="email" value={employeeEmail} onChange={e => setEmployeeEmail(e.target.value)} /></label>
-        <label>Department<input value={department} onChange={e => setDepartment(e.target.value)} /></label>
+        <EmployeePicker instance={instance} account={account} value={employee?.id ?? ""} onChange={setEmployee} />
+        {employee && <p className="register-hint register-wide">Directory details: {employee.email}{employee.employee_id ? ` · ${employee.employee_id}` : ""}{employee.department ? ` · ${employee.department}` : ""}</p>}
       </div> : <>
         <p className="register-hint">Print the {mode} form first. It includes the I/O devices currently linked to this major Asset ID. Each I/O device must be returned and recorded separately.</p>
         <button type="button" className="secondary-button print-form-button" onClick={() => printForm(mode)}><Printer size={14}/> Print {mode} form</button>
       </>}
       <div className="register-form-actions">
         <button type="button" className="secondary-button" onClick={() => setSelected(null)}>Cancel</button>
-        <button className="primary-button" disabled={saving}>{saving ? "Saving…" : mode === "assign" ? "Confirm assignment" : mode === "return" ? "Record return" : "Record surrender"}</button>
+        <button className="primary-button" disabled={saving || (mode === "assign" && !employee)}>{saving ? "Saving…" : mode === "assign" ? "Confirm assignment" : mode === "return" ? "Record return" : "Record surrender"}</button>
       </div>
     </form>}
     {loading ? <div className="table-message">Loading assignments…</div> : assets.length === 0 ? <div className="table-message">No major assets registered.</div> : <div className="table-scroll"><table className="asset-table">
