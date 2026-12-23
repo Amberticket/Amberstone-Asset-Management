@@ -41,7 +41,7 @@ export type DashboardSummary = {
   assigned_assets: number;
   available_stock: number;
   under_repair: number;
-  categories: Record<string, number>;
+  categories: Record<string, number>;\n  status_counts: Record<string, number>;
 };
 
 export type AssetRecord = {
