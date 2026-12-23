@@ -169,7 +169,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
         <label>Asset name<input required value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Dell Latitude Laptop" /></label>
         <label>Make<input value={make} onChange={e => setMake(e.target.value)} /></label>
         <label>Model<input value={model} onChange={e => setModel(e.target.value)} /></label>
-        <label>Serial number<input value={serialNumber} onChange={e => setSerialNumber(e.target.value)} placeholder="Leave blank to create a reconciliation alert" /></label>
+        <label>Serial number<input required={["Laptop", "Desktop", "Phone"].includes(category)} value={serialNumber} onChange={e => setSerialNumber(e.target.value)} placeholder={["Laptop", "Desktop", "Phone"].includes(category) ? "Manufacturer serial number (required)" : "Optional for Tabs and Printers"} /></label>
         <label>Operating system<input value={operatingSystem} onChange={e => setOperatingSystem(e.target.value)} /></label>
         <label>Encryption<input value={encryption} onChange={e => setEncryption(e.target.value)} /></label>
         <label>Status<select value={assetStatus} onChange={e => setAssetStatus(e.target.value)}>{statuses.map(item => <option key={item}>{item}</option>)}</select></label>
@@ -179,7 +179,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
         <label>Vendor<input value={vendor} onChange={e => setVendor(e.target.value)} /></label>
         <label className="register-wide">Technical specifications<textarea rows={2} value={specification} onChange={e => setSpecification(e.target.value)} /></label>
       </div>
-      <p className="register-hint">Asset ID is generated automatically and cannot be changed. Laptop, Desktop and Phone records without serial numbers remain in the register but appear in Reconciliation Alerts. Tablets and Printers are exempt.</p>
+      <p className="register-hint">Asset ID is generated automatically and cannot be changed. Manufacturer serial numbers are mandatory for Laptop, Desktop and Phone. Tabs and Printers are exempt.</p>
       <div className="register-form-actions"><button type="button" className="secondary-button" onClick={() => { setShowForm(false); resetForm(); }}>Cancel</button><button className="primary-button" disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Create Asset"}</button></div>
     </form>}
     <div className="section-heading"><div><h2>Asset categories</h2><p>Select a category to view matching records from the asset database.</p></div></div>

@@ -263,3 +263,19 @@ def test_excel_import_redacts_credentials_and_preserves_legacy_assignment_histor
     assert "Employee One" in row["notes"]
     assert "Employee Two" in row["notes"]
     assert "dates not present in source" in row["notes"]
+
+
+def test_major_asset_create_requires_serial_for_laptop_desktop_and_phone():
+    import pytest
+    from pydantic import ValidationError
+    from app.schemas import AssetCreate
+
+    for category in ("Laptop", "Desktop", "Phone"):
+        with pytest.raises(ValidationError, match="manufacturer serial number is required"):
+            AssetCreate(name="Test device", category=category, serial_number="  ")
+        valid = AssetCreate(name="Test device", category=category, serial_number=" SN-001 ")
+        assert valid.serial_number == " SN-001 "
+
+    for category in ("Tablet", "Printer"):
+        valid = AssetCreate(name="Test device", category=category)
+        assert valid.serial_number is None
