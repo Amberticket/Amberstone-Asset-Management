@@ -175,13 +175,12 @@ export default function App() {
           <div className="page-heading"><div><div className="eyebrow">AMBERSTONE PROPERTIES <span>•</span> ASSET INTELLIGENCE</div><h1>{title}</h1><p>Manage and understand the organisation’s technology assets.</p></div><div className="heading-date">INTERNAL PORTAL <span>•</span> {new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"})}</div></div>
 
           {section === "User Management" ? <UserManagement instance={instance} account={account} /> : section === "Dashboard" && !category ? <>
-            <div className="stat-grid">
-              <Stat icon={Boxes} label="Total Assets" value={summary?.total_assets ?? "—"} />
-              <Stat icon={BriefcaseBusiness} label="Assigned Assets" value={summary?.assigned_assets ?? "—"} />
-              <Stat icon={PackageCheck} label="Available Stock" value={summary?.available_stock ?? "—"} />
-              <Stat icon={Wrench} label="Under Repair" value={summary?.under_repair ?? "—"} />
-            </div>
-            <div className="dashboard-overview-note"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Operational overview</h3><p>Live totals are based on eligible asset records. Detailed category analysis and downloadable reports are available separately under Reports.</p></div></div>
+            <div className="section-heading"><div><h2>Asset categories</h2><p>Select a category to open its live register.</p></div><span className="section-tag">ASSET REGISTER</span></div>
+            <div className="category-grid">{categories.map(item => <button type="button" className="category-card" key={item.label} onClick={() => setCategory(item.label)}>
+              <div className="category-icon"><item.icon size={24}/></div><div className="category-copy"><h3>{item.label}</h3><p>{item.description}</p></div><div className="category-arrow">↗</div>
+              <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
+            </button>)}</div>
+            <div className="dashboard-overview-note"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Operational overview</h3><p>Live category totals are based on eligible, verified asset records. Detailed analysis and downloadable reports are available under Reports.</p></div></div>
           </> : category ? <section className="asset-list-panel">
             <div className="asset-list-heading"><div><h2>{category} register</h2><p>Filtered records from the verified asset database.</p></div><button className="secondary-button" onClick={() => setCategory(null)}>Back to overview</button></div>
             {assetLoading ? <div className="table-message">Loading asset records…</div> : assetError ? <div className="table-message error-text">{assetError}</div> : assetRows.length === 0 ? <div className="table-message">No asset records are available in this category.</div> :
