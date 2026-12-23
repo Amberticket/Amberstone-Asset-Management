@@ -33,16 +33,30 @@ def test_graph_user_mapping_matches_vms_identity_fallback():
         {
             "id": "4", "displayName": "No email", "userType": "Member", "accountEnabled": True,
         },
+        {
+            "id": "5", "displayName": "External alias member", "mail": "member@subsidiary.example",
+            "userPrincipalName": "member@subsidiary.example", "userType": "Member", "accountEnabled": True,
+        },
     ])
 
-    assert rows == [{
-        "id": "1",
-        "name": "Amberstone User",
-        "email": "amberstone.user@amberstoneproperties.in",
-        "employee_id": "EMP-001",
-        "job_title": "Analyst",
-        "department": "IT",
-    }]
+    assert rows == [
+        {
+            "id": "1",
+            "name": "Amberstone User",
+            "email": "amberstone.user@amberstoneproperties.in",
+            "employee_id": "EMP-001",
+            "job_title": "Analyst",
+            "department": "IT",
+        },
+        {
+            "id": "5",
+            "name": "External alias member",
+            "email": "member@subsidiary.example",
+            "employee_id": None,
+            "job_title": None,
+            "department": None,
+        },
+    ]
 
 
 def test_directory_cache_prevents_repeated_graph_requests(monkeypatch):
