@@ -91,6 +91,23 @@ def dashboard_summary(
         ),
         "Phone": category_count(db, ("phone",)),
     }
+    status_aliases = {
+        "Active": ("active", "assigned", "in use", "in_use"),
+        "Stock": ("stock", "available"),
+        "Backup stock": ("backup stock", "backup_stock"),
+        "Fresh stock": ("fresh stock", "fresh_stock", "new stock", "new_stock"),
+        "Repair": ("repair", "under repair", "under_repair", "maintenance"),
+        "Scrap": ("scrap", "scrapped", "retired"),
+    }
+    status_counts = {
+        label: db.scalar(
+            select(func.count(Asset.id)).where(
+                eligible,
+                func.lower(func.trim(Asset.status)).in_(aliases),
+            )
+        ) or 0
+        for label, aliases in status_aliases.items()
+    }
     return {
         "total_assets": total,
         "assigned_assets": assigned,
