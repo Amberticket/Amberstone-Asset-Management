@@ -59,7 +59,8 @@ export default function App() {
   const [assetLoading, setAssetLoading] = useState(false);
   const [assetError, setAssetError] = useState("");
   const [section, setSection] = useState<Section>("Dashboard");
-  const [category, setCategory] = useState<Category | null>(null);\n  const [dashboardStatus, setDashboardStatus] = useState<AssetStatus | "">("");
+  const [category, setCategory] = useState<Category | null>(null);
+  const [dashboardStatus, setDashboardStatus] = useState<AssetStatus | "">("");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
