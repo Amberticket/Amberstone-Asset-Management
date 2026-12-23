@@ -129,8 +129,8 @@ async def list_microsoft_365_users(_admin: dict[str, str] = Depends(require_role
                         if response.status_code in (401, 403):
                             detail = (
                                 "Microsoft Graph denied the Asset API managed identity. "
-                                "Grant Microsoft Graph User.Read.All application permission "
-                                "to the amberstone-asset-api managed identity and grant admin consent. "
+                                "Verify Microsoft Graph User.Read.All application permission "
+                                "and admin consent for the amberstone-asset-api managed identity. "
                                 f"Graph error: {code}; request ID: {request_id}. "
                                 f"Token object ID: {graph_oid}; application roles: {graph_roles}."
                             )
