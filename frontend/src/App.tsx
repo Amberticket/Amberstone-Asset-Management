@@ -51,6 +51,15 @@ const categories: { label: Category; icon: typeof Laptop; description: string }[
   { label: "Printers", icon: Printer, description: "Printers and scanners" },
 ];
 
+const dashboardStatuses: { label: AssetStatus; description: string; tone: string }[] = [
+  { label: "Active", description: "Currently assigned and in use", tone: "active" },
+  { label: "Stock", description: "Available inventory", tone: "stock" },
+  { label: "Backup stock", description: "Reserved replacement devices", tone: "backup" },
+  { label: "Fresh stock", description: "Newly purchased inventory", tone: "fresh" },
+  { label: "Repair", description: "Under repair or maintenance", tone: "repair" },
+  { label: "Scrap", description: "Retired or scrapped assets", tone: "scrap" },
+];
+
 export default function App() {
   const { instance, accounts } = useMsal();
   const [user, setUser] = useState<CurrentUser | null>(null);
