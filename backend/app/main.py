@@ -8,6 +8,7 @@ from .api.imports import router as imports_router
 from .api.intelligence import router as intelligence_router
 from .api.powerbi import router as powerbi_router
 from .api.lifecycle import router as lifecycle_router
+from .api.inventory import router as inventory_router
 from .api.public_assets import router as public_assets_router
 from .api.reconciliation import router as reconciliation_router
 from .config import get_settings
@@ -33,6 +34,7 @@ app.include_router(imports_router)
 app.include_router(intelligence_router)
 app.include_router(powerbi_router)
 app.include_router(lifecycle_router)
+app.include_router(inventory_router)
 app.include_router(public_assets_router)
 app.include_router(reconciliation_router)
 app.include_router(users_router)
