@@ -22,6 +22,7 @@ const categories: { value: DeviceCategory; label: string }[] = [
 ];
 
 export default function IODeviceManager({ instance, account, isAdmin }: Props) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
   const [devices, setDevices] = useState<IODeviceRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -63,7 +64,7 @@ export default function IODeviceManager({ instance, account, isAdmin }: Props) {
     }
   }
 
-  useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
+  useEffect(() => { void refresh(); }, [accountKey, instance, search, filterCategory, filterStatus]);
 
   async function createDevice(event: FormEvent) {
     event.preventDefault();
