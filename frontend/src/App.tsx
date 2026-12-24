@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMsal } from "@azure/msal-react";
 import {
-  AlertTriangle, Boxes, BriefcaseBusiness, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
+  AlertTriangle, Boxes, BriefcaseBusiness, FileSpreadsheet, BrainCircuit, Box, Sparkles, History, ScanLine,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
   Keyboard, Laptop, LogOut, Menu, Monitor, Printer, QrCode, Search, Smartphone,
   ShieldCheck, Tablet, Wrench, X,
@@ -20,10 +20,11 @@ import AdminAssetTools from "./AdminAssetTools";
 import HistoryWorkspace from "./HistoryWorkspace";
 import UserManagement from "./UserManagement";
 import ReportsWorkspace from "./ReportsWorkspace";
+import InventoryVerification from "./InventoryVerification";
 
 type Category = "Laptop" | "Desktop" | "Tabs" | "Printers" | "Phone";
 type AssetStatus = "Active" | "Stock" | "Backup stock" | "Fresh stock" | "Repair" | "Scrap";
-type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Repairs & Maintenance" | "QR Code Generator" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Import & Export" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "User Management";
+type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Repairs & Maintenance" | "QR Code Generator" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Import & Export" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "User Management" | "Inventory Verification";
 
 const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Dashboard", icon: ChartNoAxesCombined },
@@ -33,6 +34,7 @@ const nav: { label: Section; icon: typeof Boxes }[] = [
   { label: "Assignments", icon: ClipboardList },
   { label: "Repairs & Maintenance", icon: Wrench },
   { label: "QR Code Generator", icon: QrCode },
+  { label: "Inventory Verification", icon: ScanLine },
   { label: "Lifecycle & Warranty", icon: Clock3 },
   { label: "Reports", icon: FileBarChart2 },
   { label: "History", icon: History },
@@ -213,7 +215,7 @@ export default function App() {
               <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
             </button>)}</div>
             <ReportsWorkspace instance={instance} account={account} />
-          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} initialSearch={assetRegisterInitialSearch} initialStatus={dashboardStatus} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Import & Export" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Code Generator" ? <QRVerification instance={instance} account={account} /> : section === "History" ? <HistoryWorkspace instance={instance} account={account} /> : (section === "Repairs & Maintenance" || section === "Lifecycle & Warranty") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
+          </> : section === "Asset Register" ? <AssetRegister instance={instance} account={account} isAdmin={isAdmin} initialSearch={assetRegisterInitialSearch} initialStatus={dashboardStatus} /> : section === "I/O Devices" ? <IODeviceManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Assignments" ? <AssignmentManager instance={instance} account={account} isAdmin={isAdmin} /> : section === "Reconciliation Alerts" ? <ReconciliationAlerts instance={instance} account={account} /> : section === "Import & Export" ? <ExcelImportManager instance={instance} account={account} /> : (section === "Asset Intelligence" || section === "Excel Reconciliation" || section === "Technical Asset Profile" || section === "3D Asset Explorer") ? <AdminAssetTools section={section} instance={instance} account={account} /> : section === "QR Code Generator" ? <QRVerification instance={instance} account={account} /> : section === "Inventory Verification" ? <InventoryVerification instance={instance} account={account} /> : section === "History" ? <HistoryWorkspace instance={instance} account={account} /> : (section === "Repairs & Maintenance" || section === "Lifecycle & Warranty") ? <LifecycleWorkspace section={section} instance={instance} account={account} isAdmin={isAdmin} /> : <div className="content-placeholder">
             <div className="placeholder-icon"><ClipboardList size={25}/></div>
             <h2>{section}</h2>
             <p>This workspace is included in the approved build scope. Its data workflows will be enabled as the API and database modules are implemented.</p>
