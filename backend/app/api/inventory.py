@@ -34,10 +34,17 @@ def session_summary(db: Session, row: InventorySession):
     verified = db.query(func.count(InventoryVerification.id)).filter(
         InventoryVerification.session_id == row.id
     ).scalar() or 0
-    expected_query = select(func.count(Asset.id))
+    expected_assets_query = select(Asset.id)
     if row.location:
-        expected_query = expected_query.where(func.lower(func.trim(Asset.location)) == row.location.strip().lower())
-    expected = db.scalar(expected_query) or 0
+        expected_assets_query = expected_assets_query.where(func.lower(func.trim(Asset.location)) == row.location.strip().lower())
+    expected_asset_ids = set(db.scalars(expected_assets_query).all())
+    expected = len(expected_asset_ids)
+    seen_expected = set(db.scalars(
+        select(InventoryVerification.asset_id).where(
+            InventoryVerification.session_id == row.id,
+            InventoryVerification.asset_id.in_(expected_asset_ids) if expected_asset_ids else False,
+        )
+    ).all()) if expected_asset_ids else set()
     return {
         "id": row.id,
         "name": row.name,
@@ -48,7 +55,7 @@ def session_summary(db: Session, row: InventorySession):
         "closed_at": row.closed_at,
         "verified_count": verified,
         "expected_count": expected,
-        "not_seen_count": max(expected - verified, 0) if row.status == "closed" else None,
+        "not_seen_count": len(expected_asset_ids - seen_expected) if row.status == "closed" else None,
     }
 
 
