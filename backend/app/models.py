@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, Text
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -179,6 +179,38 @@ class IODeviceAssignment(Base):
 
     io_device: Mapped[IODevice] = relationship(back_populates="assignments")
     major_asset: Mapped[Asset | None] = relationship()
+
+
+class InventorySession(Base):
+    __tablename__ = "inventory_sessions"
+    __table_args__ = (Index("ix_inventory_sessions_status_created", "status", "created_at"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    status: Mapped[str] = mapped_column(String(20), default="open", index=True)
+    created_by: Mapped[str] = mapped_column(String(320))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class InventoryVerification(Base):
+    __tablename__ = "inventory_verifications"
+    __table_args__ = (
+        UniqueConstraint("session_id", "asset_id", name="uq_inventory_session_asset"),
+        Index("ix_inventory_verifications_session", "session_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_id: Mapped[str] = mapped_column(ForeignKey("inventory_sessions.id"), index=True)
+    asset_id: Mapped[str] = mapped_column(ForeignKey("assets.id"), index=True)
+    asset_code: Mapped[str] = mapped_column(String(100))
+    expected_location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    observed_location: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    condition: Mapped[str] = mapped_column(String(32), default="not_assessed")
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    verified_by: Mapped[str] = mapped_column(String(320))
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class AssetResearchEvidence(Base):
