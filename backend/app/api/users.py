@@ -8,7 +8,7 @@ import jwt
 
 from ..config import get_settings
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..security import require_roles
 
@@ -72,7 +72,7 @@ async def _get_graph_page(client: httpx.AsyncClient, url: str, headers: dict[str
 
 @router.get("")
 async def list_microsoft_365_users(
-    refresh: bool = Query(default=False, description="Bypass the short-lived directory cache and query Microsoft Graph."),
+    refresh: bool = False,
     _admin: dict[str, str] = Depends(require_roles("admin")),
 ):
     """List enabled tenant members for asset assignment; never creates portal accounts."""
