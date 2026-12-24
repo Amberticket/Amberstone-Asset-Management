@@ -13,6 +13,7 @@ const normalizeStatus=(value:string)=>value.replaceAll("_"," ").replace(/\b\w/g,
 const csvCell=(value:unknown)=>"\"" + String(value??"").replace(/"/g,'""') + "\"";
 
 export default function ReportsWorkspace({instance,account}:{instance:IPublicClientApplication;account:AccountInfo}){
+ const accountKey=account.homeAccountId||account.localAccountId||account.username;
  const [assets,setAssets]=useState<AssetRecord[]>([]);
  const [loading,setLoading]=useState(true);
  const [refreshing,setRefreshing]=useState(false);
@@ -37,7 +38,7 @@ export default function ReportsWorkspace({instance,account}:{instance:IPublicCli
   }catch(e){setError((e as Error).message)}
   finally{setLoading(false);setRefreshing(false)}
  }
- useEffect(()=>{void load();},[instance,account]);
+ useEffect(()=>{void load();},[instance,accountKey]);
 
  const categories=useMemo(()=>[
   {name:"Laptop",value:assets.filter(a=>a.category.toLowerCase()==="laptop").length},
