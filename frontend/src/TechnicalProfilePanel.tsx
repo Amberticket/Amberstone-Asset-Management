@@ -5,8 +5,9 @@ import { apiFetch, type AssetRecord } from "./api";
 
 type Profile={asset_code:string;make:string|null;model:string|null;source_record:Record<string,string|null>;verified_specifications:Record<string,Array<{value:string;source_title:string;source_url:string;reviewed_by:string;reviewed_at:string}>>;evidence_count:number;note:string};
 export default function TechnicalProfilePanel({instance,account,asset}:{instance:IPublicClientApplication;account:AccountInfo;asset:AssetRecord}){
+ const accountKey=account.homeAccountId||account.localAccountId||account.username;
  const [profile,setProfile]=useState<Profile|null>(null);const [error,setError]=useState("");
- useEffect(()=>{let active=true;apiFetch<Profile>(instance,account,"/api/assets/"+asset.id+"/technical-profile").then(v=>{if(active)setProfile(v)}).catch(e=>{if(active)setError((e as Error).message)});return()=>{active=false}},[instance,account,asset.id]);
+ useEffect(()=>{let active=true;apiFetch<Profile>(instance,account,"/api/assets/"+asset.id+"/technical-profile").then(v=>{if(active)setProfile(v)}).catch(e=>{if(active)setError((e as Error).message)});return()=>{active=false}},[instance,accountKey,asset.id]);
  return <div className="technical-enrichment">
   <div className="intelligence-asset"><div><span>ASSET</span><strong>{asset.asset_code}</strong></div><div><span>MAKE / MODEL</span><b>{asset.make||"Not recorded"} · {asset.model||"Not recorded"}</b></div></div>
   {error&&<div className="error-banner">{error}</div>}
