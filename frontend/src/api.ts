@@ -1,7 +1,35 @@
-import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
+import { InteractionRequiredAuthError, type AccountInfo, type IPublicClientApplication } from "@azure/msal-browser";
 import { loginRequest } from "./authConfig";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
+
+let authRedirectStarted = false;
+
+async function acquireApiAccessToken(
+  instance: IPublicClientApplication,
+  account: AccountInfo,
+): Promise<string> {
+  try {
+    const result = await instance.acquireTokenSilent({ ...loginRequest, account });
+    return result.accessToken;
+  } catch (error) {
+    if (!(error instanceof InteractionRequiredAuthError)) throw error;
+
+    // A cached MSAL account does not guarantee that the Entra browser session
+    // still exists. Recover with an interactive sign-in instead of leaving
+    // the user on an AADSTS160021 / interaction_required error.
+    if (!authRedirectStarted) {
+      authRedirectStarted = true;
+      try {
+        await instance.loginRedirect({ ...loginRequest, prompt: "select_account" });
+      } catch (redirectError) {
+        authRedirectStarted = false;
+        throw redirectError;
+      }
+    }
+    throw new Error("Your Microsoft sign-in session needs renewal. Redirecting you to sign in again.");
+  }
+}
 
 export async function apiFetch<T>(
   instance: IPublicClientApplication,
@@ -10,9 +38,9 @@ export async function apiFetch<T>(
   init: RequestInit = {},
 ): Promise<T> {
   if (!API_BASE) throw new Error("API endpoint is not configured.");
-  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const accessToken = await acquireApiAccessToken(instance, account);
   const headers = new Headers(init.headers);
-  headers.set("Authorization", `Bearer ${token.accessToken}`);
+  headers.set("Authorization", `Bearer ${accessToken}`);
   if (init.body && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
   const response = await fetch(`${API_BASE}${path}`, { ...init, headers });
   if (!response.ok) {
@@ -92,9 +120,9 @@ export async function openPrintPage(
   const printWindow = window.open("about:blank", "_blank");
   if (!printWindow) throw new Error("Allow pop-ups to print this form.");
   try {
-    const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+    const accessToken = await acquireApiAccessToken(instance, account);
     const response = await fetch(`${API_BASE}${path}`, {
-      headers: { Authorization: `Bearer ${token.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!response.ok) throw new Error((await response.text()) || `Request failed (${response.status})`);
     printWindow.document.open();
@@ -116,9 +144,9 @@ export async function openQrLabel(
   const labelWindow = window.open("about:blank", "_blank");
   if (!labelWindow) throw new Error("Allow pop-ups to print the QR label.");
   try {
-    const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+    const accessToken = await acquireApiAccessToken(instance, account);
     const response = await fetch(`${API_BASE}/api/assets/${encodeURIComponent(assetId)}/qr.svg`, {
-      headers: { Authorization: `Bearer ${token.accessToken}` },
+      headers: { Authorization: `Bearer ${accessToken}` },
     });
     if (!response.ok) throw new Error((await response.text()) || `QR generation failed (${response.status})`);
     const svg = await response.text();
@@ -150,9 +178,9 @@ export async function downloadAssetQr(
   assetCode: string,
   format: "png" | "pdf",
 ): Promise<void> {
-  const token = await instance.acquireTokenSilent({ ...loginRequest, account });
+  const accessToken = await acquireApiAccessToken(instance, account);
   const response = await fetch(`${API_BASE}/api/assets/${encodeURIComponent(assetId)}/qr.${format}`, {
-    headers: { Authorization: `Bearer ${token.accessToken}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!response.ok) throw new Error((await response.text()) || `QR download failed (${response.status})`);
   const blob = await response.blob();
