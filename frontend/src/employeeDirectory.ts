@@ -20,15 +20,15 @@ function accountKey(account: AccountInfo): string {
   return account.homeAccountId || account.localAccountId || account.username;
 }
 
-function loadDirectory(instance: IPublicClientApplication, account: AccountInfo): Promise<DirectoryEmployee[]> {
+function loadDirectory(instance: IPublicClientApplication, account: AccountInfo, forceRefresh = false): Promise<DirectoryEmployee[]> {
   const key = accountKey(account);
   const cached = directoryCache.get(key);
-  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.rows);
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.rows);
 
   const pending = directoryRequests.get(key);
   if (pending) return pending;
 
-  const request = apiFetch<DirectoryEmployee[]>(instance, account, "/api/admin/users")
+  const request = apiFetch<DirectoryEmployee[]>(instance, account, forceRefresh ? "/api/admin/users?refresh=true" : "/api/admin/users")
     .then(rows => {
       directoryCache.set(key, { rows, expiresAt: Date.now() + CACHE_MS });
       return rows;
@@ -70,5 +70,21 @@ export function useEmployeeDirectory(instance: IPublicClientApplication, account
     return () => { active = false; };
   }, [instance, key]);
 
-  return { employees, loading, error };
+  async function refresh() {
+    directoryCache.delete(key);
+    setLoading(true);
+    setError("");
+    try {
+      const rows = await loadDirectory(instance, account, true);
+      setEmployees(rows);
+      return rows;
+    } catch (reason) {
+      setError((reason as Error).message || "Unable to refresh the Microsoft 365 employee directory.");
+      throw reason;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return { employees, loading, error, refresh };
 }
