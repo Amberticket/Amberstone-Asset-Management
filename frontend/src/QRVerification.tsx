@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { Download, FileImage, FileText, QrCode, Search } from "lucide-react";
 import { apiFetch, downloadAssetQr } from "./api";
@@ -8,6 +8,9 @@ export default function QRVerification({ instance, account }: {
   instance: IPublicClientApplication;
   account: AccountInfo;
 }) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
+  const accountRef = useRef(account);
+  accountRef.current = account;
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [search, setSearch] = useState("");
   const [selectedId, setSelectedId] = useState("");
@@ -18,12 +21,12 @@ export default function QRVerification({ instance, account }: {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    apiFetch<AssetRecord[]>(instance, account, "/api/assets?limit=500")
+    apiFetch<AssetRecord[]>(instance, accountRef.current, "/api/assets?limit=500")
       .then(rows => { if (active) { setAssets(rows); setSelectedId(current => current || rows[0]?.id || ""); } })
       .catch(e => { if (active) setError((e as Error).message); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [instance, account]);
+  }, [instance, accountKey]);
 
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -38,7 +41,7 @@ export default function QRVerification({ instance, account }: {
     setDownloading(format);
     setError("");
     try {
-      await downloadAssetQr(instance, account, selected.id, selected.asset_code, format);
+      await downloadAssetQr(instance, accountRef.current, selected.id, selected.asset_code, format);
     } catch (e) {
       setError((e as Error).message);
     } finally {
