@@ -13,6 +13,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   account: AccountInfo;
   isAdmin: boolean;
 }) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -37,7 +38,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
     }
   }
 
-  useEffect(() => { void refresh(); }, [instance, account]);
+  useEffect(() => { void refresh(); }, [instance, accountKey]);
 
   function openAction(asset: AssetRecord, nextMode: Mode) {
     setSelected(asset);
