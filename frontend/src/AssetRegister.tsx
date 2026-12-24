@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { AccountInfo, IPublicClientApplication } from "@azure/msal-browser";
 import { History, Laptop, Monitor, Tablet, Printer, Smartphone, Pencil, Plus, QrCode, Search } from "lucide-react";
@@ -27,6 +27,9 @@ function normaliseCategory(value: string): MajorCategory {
 }
 
 export default function AssetRegister({ instance, account, isAdmin, initialSearch = "", initialStatus = "" }: Props) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
+  const accountRef = useRef(account);
+  accountRef.current = account;
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,7 +65,7 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
       if (search.trim()) params.set("search", search.trim());
       if (filterCategory) params.set("category", filterCategory);
       if (filterStatus) params.set("status", filterStatus);
-      setAssets(await apiFetch<AssetRecord[]>(instance, account, `/api/assets?${params.toString()}`));
+      setAssets(await apiFetch<AssetRecord[]>(instance, accountRef.current, `/api/assets?${params.toString()}`));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -72,8 +75,14 @@ export default function AssetRegister({ instance, account, isAdmin, initialSearc
 
   useEffect(() => { if (initialSearch) setSearch(initialSearch); }, [initialSearch]);
   useEffect(() => { if (initialStatus) setFilterStatus(initialStatus); }, [initialStatus]);
-  useEffect(() => { apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary").then(setSummary).catch(() => undefined); }, [account, instance]);
-  useEffect(() => { void refresh(); }, [account, instance, search, filterCategory, filterStatus]);
+  useEffect(() => {
+    let active = true;
+    apiFetch<DashboardSummary>(instance, accountRef.current, "/api/dashboard/summary")
+      .then(data => { if (active) setSummary(data); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [accountKey, instance]);
+  useEffect(() => { void refresh(); }, [accountKey, instance, search, filterCategory, filterStatus]);
 
   function resetForm() {
     setEditing(null); setCategory("Laptop"); setMake(""); setModel("");
