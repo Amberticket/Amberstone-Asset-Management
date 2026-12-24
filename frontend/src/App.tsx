@@ -3,7 +3,7 @@ import { useMsal } from "@azure/msal-react";
 import {
   AlertTriangle, Boxes, BriefcaseBusiness, FileSpreadsheet, BrainCircuit, Box, Sparkles, History,
   ChartNoAxesCombined, ClipboardList, Clock3, FileBarChart2,
-  Keyboard, Laptop, LogOut, Menu, Monitor, Printer, QrCode, Search,
+  Keyboard, Laptop, LogOut, Menu, Monitor, Printer, QrCode, Search, Smartphone,
   ShieldCheck, Tablet, Wrench, X,
 } from "lucide-react";
 import { apiFetch } from "./api";
@@ -21,7 +21,7 @@ import HistoryWorkspace from "./HistoryWorkspace";
 import UserManagement from "./UserManagement";
 import ReportsWorkspace from "./ReportsWorkspace";
 
-type Category = "Laptop" | "Desktop" | "Tabs" | "Printers";
+type Category = "Laptop" | "Desktop" | "Tabs" | "Printers" | "Phone";
 type AssetStatus = "Active" | "Stock" | "Backup stock" | "Fresh stock" | "Repair" | "Scrap";
 type Section = "Dashboard" | "Asset Register" | "I/O Devices" | "Assignments" | "Repairs & Maintenance" | "QR Code Generator" | "Lifecycle & Warranty" | "Reports" | "History" | "Reconciliation Alerts" | "Import & Export" | "Asset Intelligence" | "Excel Reconciliation" | "Technical Asset Profile" | "3D Asset Explorer" | "User Management";
 
@@ -49,6 +49,7 @@ const categories: { label: Category; icon: typeof Laptop; description: string }[
   { label: "Desktop", icon: Monitor, description: "Desktop computers" },
   { label: "Tabs", icon: Tablet, description: "Tablets and handhelds" },
   { label: "Printers", icon: Printer, description: "Printers and scanners" },
+  { label: "Phone", icon: Smartphone, description: "Company mobile devices" },
 ];
 
 const dashboardStatuses: { label: AssetStatus; description: string; tone: string }[] = [
@@ -96,7 +97,7 @@ export default function App() {
         if (!active) return;
         setUser(me);
         try {
-          const data = await apiFetch<DashboardSummary>(instance, account, "/api/dashboard/summary");
+          const data = await apiFetch<DashboardSummary>(instance, currentAccount, "/api/dashboard/summary");
           if (active) setSummary(data);
         } catch (e) {
           if (active) setError((e as Error).message);
@@ -109,23 +110,25 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!account || !user || !category) return () => { active = false; };
+    const currentAccount = accountRef.current;
+    if (!currentAccount || !user || !category) return () => { active = false; };
     setAssetLoading(true);
     setAssetError("");
     const query = `/api/assets?category=${encodeURIComponent(category)}&limit=200`;
-    apiFetch<AssetRecord[]>(instance, account, query)
+    apiFetch<AssetRecord[]>(instance, currentAccount, query)
       .then((rows) => { if (active) setAssetRows(rows); })
       .catch((e: Error) => { if (active) setAssetError(e.message); })
       .finally(() => { if (active) setAssetLoading(false); });
     return () => { active = false; };
-  }, [category, account, instance, user]);
+  }, [category, accountKey, instance, user]);
 
   const title = useMemo(() => category ? `${category} Assets` : section, [category, section]);
 
   useEffect(() => {
     let active = true;
     const term = globalSearch.trim();
-    if (!globalSearchOpen || term.length < 2 || !account || !user) {
+    const currentAccount = accountRef.current;
+    if (!globalSearchOpen || term.length < 2 || !currentAccount || !user) {
       setGlobalSearchRows([]);
       setGlobalSearchLoading(false);
       setGlobalSearchError("");
@@ -133,12 +136,12 @@ export default function App() {
     }
     setGlobalSearchLoading(true);
     setGlobalSearchError("");
-    apiFetch<AssetRecord[]>(instance, account, `/api/assets?search=${encodeURIComponent(term)}&limit=20`)
+    apiFetch<AssetRecord[]>(instance, currentAccount, `/api/assets?search=${encodeURIComponent(term)}&limit=20`)
       .then(rows => { if (active) setGlobalSearchRows(rows); })
       .catch((e: Error) => { if (active) setGlobalSearchError(e.message); })
       .finally(() => { if (active) setGlobalSearchLoading(false); });
     return () => { active = false; };
-  }, [globalSearch, globalSearchOpen, account, instance, user]);
+  }, [globalSearch, globalSearchOpen, accountKey, instance, user]);
 
   async function signIn() {
     await instance.loginRedirect(loginRequest);
@@ -192,6 +195,11 @@ export default function App() {
               <div className="category-count">{summary?.status_counts?.[item.label] ?? "—"} <span>assets</span></div>
             </button>)}</div>
             <div className="dashboard-overview-note"><div className="analytics-icon"><ChartNoAxesCombined size={21}/></div><div><h3>Operational overview</h3><p>Live counts are grouped by asset status. Select any card to review the underlying records.</p></div></div>
+            <div className="section-heading category-overview-heading"><div><h2>Inventory by category</h2><p>Open a category to review its registered assets.</p></div><span className="section-tag">ASSET REGISTER</span></div>
+            <div className="category-grid">{categories.map(item => <button type="button" className="category-card" key={item.label} onClick={() => { setCategory(item.label); setDashboardStatus(""); setAssetRegisterInitialSearch(""); }}>
+              <div className="category-icon"><item.icon size={24}/></div><div className="category-copy"><h3>{item.label}</h3><p>{item.description}</p></div><div className="category-arrow">↗</div>
+              <div className="category-count">{summary?.categories?.[item.label] ?? "—"} <span>registered assets</span></div>
+            </button>)}</div>
           </> : category ? <section className="asset-list-panel">
             <div className="asset-list-heading"><div><h2>{category} register</h2><p>Filtered records from the verified asset database.</p></div><button className="secondary-button" onClick={() => setCategory(null)}>Back to overview</button></div>
             {assetLoading ? <div className="table-message">Loading asset records…</div> : assetError ? <div className="table-message error-text">{assetError}</div> : assetRows.length === 0 ? <div className="table-message">No asset records are available in this category.</div> :
