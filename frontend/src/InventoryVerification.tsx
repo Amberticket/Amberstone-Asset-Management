@@ -61,7 +61,9 @@ export default function InventoryVerification({instance,account}:{instance:IPubl
     event.preventDefault(); if(!selected) return;
     setSaving(true); setError(""); setMessage("");
     try {
-      const row = await apiFetch<VerificationRow>(instance,account,"/api/inventory/sessions/"+selected.id+"/scan",{method:"POST",body:JSON.stringify({asset_code:assetCode.trim(),observed_location:observedLocation.trim()||null,condition,notes:notes.trim()||null})});
+      const rawCode = assetCode.trim();
+      const scannedCode = rawCode.includes("/a/") ? rawCode.split("/a/").pop()?.split(/[?#]/)[0] || rawCode : rawCode;
+      const row = await apiFetch<VerificationRow>(instance,account,"/api/inventory/sessions/"+selected.id+"/scan",{method:"POST",body:JSON.stringify({asset_code:scannedCode,observed_location:observedLocation.trim()||null,condition,notes:notes.trim()||null})});
       setAssetCode(""); setNotes(""); await loadSession(selected.id);
       setMessage(row.asset_code+" verified and recorded.");
     } catch(e) { setError((e as Error).message); }
@@ -98,7 +100,7 @@ export default function InventoryVerification({instance,account}:{instance:IPubl
       {selected.status==="open" && <form className="register-form" onSubmit={scanAsset}>
         <h3><ScanLine size={16}/> Record physical asset</h3>
         <div className="register-form-grid">
-          <label>Scan or enter Asset ID<input autoFocus value={assetCode} onChange={e=>setAssetCode(e.target.value.toUpperCase())} placeholder="LAP-0001" required/></label>
+          <label>Scan or enter Asset ID<input autoFocus value={assetCode} onChange={e=>setAssetCode(e.target.value.toUpperCase())} placeholder="LAP-0001 or paste the scanned QR URL" required/></label>
           <label><MapPin size={13}/> Observed location<input value={observedLocation} onChange={e=>setObservedLocation(e.target.value)} placeholder={selected.location||"Actual location"}/></label>
           <label>Physical condition<select value={condition} onChange={e=>setCondition(e.target.value)}><option value="good">Good</option><option value="damaged">Damaged</option><option value="missing_parts">Missing parts</option><option value="not_assessed">Not assessed</option></select></label>
           <label>Notes<input value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Optional observation"/></label>
