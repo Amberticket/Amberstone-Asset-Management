@@ -17,6 +17,7 @@ export default function LifecycleWorkspace({ section, instance, account, isAdmin
   account: AccountInfo;
   isAdmin: boolean;
 }) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
   const [assets, setAssets] = useState<AssetRecord[]>([]);
   const [movements, setMovements] = useState<Movement[]>([]);
   const [repairs, setRepairs] = useState<RepairRecord[]>([]);
@@ -60,7 +61,7 @@ export default function LifecycleWorkspace({ section, instance, account, isAdmin
     }
   }
 
-  useEffect(() => { void refresh(); }, [section, instance, account]);
+  useEffect(() => { void refresh(); }, [section, instance, accountKey]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
