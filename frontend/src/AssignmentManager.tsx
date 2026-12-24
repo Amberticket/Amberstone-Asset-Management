@@ -25,6 +25,9 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
   const [employeeCard, setEmployeeCard] = useState<AssetRecord | null>(null);
   const [employeeHistory, setEmployeeHistory] = useState<Array<{id:string;action:string;actor_email:string;created_at:string;entity_type:string;entity_id:string;before:Record<string,unknown>|null;after:Record<string,unknown>|null}>>([]);
   const [employeeHistoryLoading, setEmployeeHistoryLoading] = useState(false);
+  const [assignmentHistory, setAssignmentHistory] = useState<Array<{id:string;employee_name:string;employee_id:string|null;employee_email:string|null;department:string|null;assigned_at:string;returned_at:string|null;status:string;assigned_by:string;returned_by:string|null;notes:string|null}>>([]);
+  const [assignmentHistoryAsset, setAssignmentHistoryAsset] = useState<AssetRecord|null>(null);
+  const [assignmentHistoryLoading, setAssignmentHistoryLoading] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -44,6 +47,21 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
     setSelected(asset);
     setMode(nextMode);
     setEmployee(null);
+  }
+
+  async function openAssignmentHistory(asset: AssetRecord) {
+    setAssignmentHistoryAsset(asset);
+    setAssignmentHistory([]);
+    setAssignmentHistoryLoading(true);
+    setError("");
+    try {
+      const rows = await apiFetch<typeof assignmentHistory>(instance, account, "/api/assets/" + asset.id + "/assignments");
+      setAssignmentHistory(rows);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAssignmentHistoryLoading(false);
+    }
   }
 
   async function openEmployeeCard(asset: AssetRecord) {
@@ -111,6 +129,10 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
       <h4><History size={14}/> Employee-related changes</h4>
       {employeeHistoryLoading ? <p>Loading employee history…</p> : employeeHistory.length === 0 ? <p>No employee-related history was found for this search.</p> : employeeHistory.map(event => <div className="asset-history-event" key={event.id}><div><b>{event.action.replaceAll("_"," ")}</b><span>{new Date(event.created_at).toLocaleString("en-IN")} · {event.actor_email}</span></div><details><summary>Before / after</summary><pre>{JSON.stringify({before:event.before,after:event.after},null,2)}</pre></details></div>)}
     </div>}
+    {assignmentHistoryAsset && <div className="employee-card-drawer">
+      <div className="employee-card-heading"><div><span>PERMANENT ASSIGNMENT RECORD</span><h3>{assignmentHistoryAsset.asset_code} · {assignmentHistoryAsset.name}</h3></div><button className="icon-button" onClick={() => setAssignmentHistoryAsset(null)} aria-label="Close assignment history"><X size={17}/></button></div>
+      {assignmentHistoryLoading ? <p>Loading assignment history…</p> : assignmentHistory.length === 0 ? <p>No assignment records have been recorded for this asset.</p> : <div className="table-scroll"><table className="asset-table"><thead><tr><th>EMPLOYEE</th><th>ASSIGNED</th><th>CLOSED</th><th>OUTCOME</th><th>RECORDED BY</th></tr></thead><tbody>{assignmentHistory.map(row => <tr key={row.id}><td><b>{row.employee_name}</b><span>{row.employee_email || row.employee_id || "Directory details not recorded"}</span></td><td>{new Date(row.assigned_at).toLocaleString("en-IN")}</td><td>{row.returned_at ? new Date(row.returned_at).toLocaleString("en-IN") : "Current assignment"}</td><td><span className="status-pill">{row.status.replaceAll("_"," ")}</span></td><td>{row.assigned_by}{row.returned_by ? <span>Closed by {row.returned_by}</span> : null}</td></tr>)}</tbody></table></div>}
+    </div>}
     {selected && <form className="register-form" onSubmit={submit}>
       <h3>{mode === "assign" ? `Assign ${selected.asset_code}` : mode === "return" ? `Return ${selected.asset_code}` : `Surrender ${selected.asset_code}`}</h3>
       {mode === "assign" ? <div className="register-form-grid">
@@ -135,7 +157,7 @@ export default function AssignmentManager({ instance, account, isAdmin }: {
           <td>{asset.assigned_employee_name ? <button className="employee-card-link" onClick={() => void openEmployeeCard(asset)}><UserRound size={14}/>{asset.assigned_employee_name}</button> : <span className="assignment-employee"><UserRound size={14}/>Unassigned</span>}</td>
           <td>{asset.department || "—"}</td>
           <td><span className="status-pill">{asset.status}</span></td>
-          {isAdmin && <td className="assignment-actions">{assigned ? <>
+          {isAdmin && <td className="assignment-actions"><button onClick={() => void openAssignmentHistory(asset)}>History</button>{assigned ? <>
             <button onClick={() => openAction(asset, "return")}>Return</button>
             <button onClick={() => openAction(asset, "surrender")}>Surrender</button>
           </> : <button onClick={() => openAction(asset, "assign")}>Assign</button>}</td>}
