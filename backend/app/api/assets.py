@@ -123,6 +123,38 @@ def get_asset(
     return asset
 
 
+@router.get("/{asset_id}/assignments")
+def list_asset_assignments(
+    asset_id: str,
+    _user: dict[str, str] = Depends(require_roles(*READ_ROLES)),
+    db: Session = Depends(get_db),
+):
+    """Return the complete retained assignment, return and surrender history for one asset."""
+    asset = db.get(Asset, asset_id)
+    if asset is None:
+        raise HTTPException(status_code=404, detail="Asset not found.")
+    rows = db.scalars(
+        select(Assignment)
+        .where(Assignment.asset_id == asset_id)
+        .order_by(Assignment.assigned_at.desc())
+    ).all()
+    return [{
+        "id": row.id,
+        "asset_id": row.asset_id,
+        "asset_code": asset.asset_code,
+        "employee_name": row.employee_name,
+        "employee_id": row.employee_id,
+        "employee_email": row.employee_email,
+        "department": row.department,
+        "assigned_at": row.assigned_at,
+        "returned_at": row.returned_at,
+        "status": row.status,
+        "assigned_by": row.assigned_by,
+        "returned_by": row.returned_by,
+        "notes": row.notes,
+    } for row in rows]
+
+
 @router.post("", response_model=AssetRead, status_code=status.HTTP_201_CREATED)
 def create_asset(
     payload: AssetCreate,
