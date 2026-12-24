@@ -22,6 +22,7 @@ export default function HistoryWorkspace({ instance, account }: {
   instance: IPublicClientApplication;
   account: AccountInfo;
 }) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
   const [events, setEvents] = useState<AuditRecord[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [search, setSearch] = useState("");
@@ -56,7 +57,7 @@ export default function HistoryWorkspace({ instance, account }: {
     }
   }
 
-  useEffect(() => { void refresh(); }, [instance, account]);
+  useEffect(() => { void refresh(); }, [instance, accountKey]);
 
   async function clearFilters() {
     setSearch(""); setEntityType(""); setAction(""); setActor(""); setDateFrom(""); setDateTo("");
