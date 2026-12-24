@@ -23,6 +23,7 @@ export default function ReconciliationAlerts({ instance, account }: {
   instance: IPublicClientApplication;
   account: AccountInfo;
 }) {
+  const accountKey = account.homeAccountId || account.localAccountId || account.username;
   const [data, setData] = useState<ResponseData>({ total_alerts: 0, alerts: [] });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -39,7 +40,7 @@ export default function ReconciliationAlerts({ instance, account }: {
     }
   }
 
-  useEffect(() => { void refresh(); }, [instance, account]);
+  useEffect(() => { void refresh(); }, [instance, accountKey]);
 
   return <section className="reconciliation-panel">
     <div className="register-toolbar">
