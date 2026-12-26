@@ -81,7 +81,7 @@ jobs:
           # App Service restarts the container after image/config changes.
           # Do not treat the temporary 503 during startup as a CORS failure.
           for attempt in $(seq 1 36); do
-            if curl --fail --silent --show-error "$BASE/health" >/dev/null; then
+            if curl --connect-timeout 5 --max-time 10 --fail --silent --show-error "$BASE/health" >/dev/null; then
               echo "API health endpoint is responding."
               break
             fi
@@ -94,7 +94,7 @@ jobs:
 
           # Verify the actual browser preflight, including the headers used by MSAL/fetch.
           for attempt in $(seq 1 6); do
-            if curl --silent --show-error -D "$HEADERS" -o /dev/null \
+            if curl --connect-timeout 5 --max-time 10 --silent --show-error -D "$HEADERS" -o /dev/null \
               -X OPTIONS "$BASE/me" \
               -H "Origin: $ORIGIN" \
               -H "Access-Control-Request-Method: GET" \
