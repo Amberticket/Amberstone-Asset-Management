@@ -1,6 +1,5 @@
 import os
 from unittest.mock import Mock, patch
-from uuid import UUID
 
 import pytest
 
@@ -15,8 +14,8 @@ from app import database
 @pytest.mark.parametrize(
     ("rowcount", "expected_counts", "expected_execute_calls"),
     [
-        (1, (0, 1), 1),
-        (0, (1, 0), 2),
+        (1, (0, 1, 0), 1),
+        (0, (1, 0, 0), 2),
     ],
 )
 def test_employee_upsert_locks_key_lookup_and_commits(
@@ -46,6 +45,29 @@ def test_employee_upsert_locks_key_lookup_and_commits(
         assert "INSERT INTO core.employees" in cursor.execute.call_args_list[1].args[0]
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
+    connection.close.assert_called_once()
+
+
+def test_employee_upsert_counts_incomplete_records_without_writing_them():
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    users = [
+        {
+            "id": "11111111-2222-3333-4444-555555555555",
+            "userPrincipalName": "employee@amberstoneproperties.in",
+        },
+        {
+            "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "displayName": "Missing UPN",
+        },
+    ]
+
+    with patch.object(database, "_sql_connection", return_value=connection):
+        counts = database.upsert_employees(users)
+
+    assert counts == (0, 0, 2)
+    cursor.execute.assert_not_called()
+    connection.commit.assert_called_once()
     connection.close.assert_called_once()
 
 

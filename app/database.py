@@ -40,8 +40,8 @@ def check_database() -> None:
         connection.close()
 
 
-def upsert_employees(users: list[dict]) -> tuple[int, int]:
-    inserted = updated = 0
+def upsert_employees(users: list[dict]) -> tuple[int, int, int]:
+    inserted = updated = skipped_incomplete = 0
     connection = _sql_connection()
     try:
         cursor = connection.cursor()
@@ -50,6 +50,7 @@ def upsert_employees(users: list[dict]) -> tuple[int, int]:
             upn = user.get("userPrincipalName")
             display_name = user.get("displayName")
             if not upn or not display_name:
+                skipped_incomplete += 1
                 continue
 
             values = (
@@ -96,7 +97,7 @@ def upsert_employees(users: list[dict]) -> tuple[int, int]:
                 inserted += 1
 
         connection.commit()
-        return inserted, updated
+        return inserted, updated, skipped_incomplete
     except Exception:
         connection.rollback()
         raise

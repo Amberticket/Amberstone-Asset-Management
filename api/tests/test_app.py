@@ -29,7 +29,7 @@ def test_directory_sync_returns_counts_for_authorized_admin(monkeypatch):
         main, "fetch_member_users",
         lambda: ([{"id": "employee-1"}, {"id": "employee-2"}], 3, 1),
     )
-    monkeypatch.setattr(main, "upsert_employees", lambda users: (1, 1))
+    monkeypatch.setattr(main, "upsert_employees", lambda users: (1, 1, 0))
     try:
         response = client.post("/api/admin/directory/sync")
     finally:
@@ -41,6 +41,7 @@ def test_directory_sync_returns_counts_for_authorized_admin(monkeypatch):
     assert payload["received"] == 3
     assert payload["member_users"] == 2
     assert payload["skipped_non_members"] == 1
+    assert payload["skipped_incomplete"] == 0
     assert payload["inserted"] == 1
     assert payload["updated"] == 1
     assert payload["synced_at_utc"].endswith("+00:00")

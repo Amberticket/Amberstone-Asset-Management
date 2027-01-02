@@ -27,10 +27,11 @@ def ready():
 @app.post("/api/admin/directory/sync")
 def sync_directory(_admin: dict = Depends(require_portal_admin)):
     try:
-        users, received, skipped = fetch_member_users()
-        inserted, updated = upsert_employees(users)
+        users, received, skipped_non_members = fetch_member_users()
+        inserted, updated, skipped_incomplete = upsert_employees(users)
     except Exception as exc:
         raise HTTPException(status_code=502, detail="Directory synchronisation failed") from exc
     return {"status": "completed", "received": received, "member_users": len(users),
-        "skipped_non_members": skipped, "inserted": inserted, "updated": updated,
+        "skipped_non_members": skipped_non_members, "skipped_incomplete": skipped_incomplete,
+        "inserted": inserted, "updated": updated,
         "synced_at_utc": datetime.now(timezone.utc).isoformat()}
