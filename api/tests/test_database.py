@@ -2,6 +2,7 @@ import os
 from unittest.mock import Mock, patch
 from uuid import UUID
 
+import pyodbc
 import pytest
 
 os.environ.setdefault("ENTRA_TENANT_ID", "e3013cd3-9ae1-48db-b437-30ca88047a61")
@@ -43,6 +44,41 @@ def test_assignment_procedure_rolls_back_on_database_error():
             database.execute_assignment_procedure(
                 "operations.usp_CloseAssetAssignment",
                 (42, "RETURN", "STOCK", UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac"), None),
+            )
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    connection.close.assert_called_once()
+
+
+def test_sql_business_rule_errors_are_classified_separately():
+    connection = Mock()
+    connection.cursor.return_value.execute.side_effect = pyodbc.Error(
+        "42000", "[42000] [Microsoft][ODBC Driver 18 for SQL Server][SQL Server]Asset not found. (51002) (SQLExecDirectW)"
+    )
+
+    with patch.object(database, "_sql_connection", return_value=connection):
+        with pytest.raises(database.AssignmentRuleError, match="51002"):
+            database.execute_assignment_procedure(
+                "operations.usp_IssueAsset",
+                (999, 1, UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac"), None),
+            )
+
+    connection.rollback.assert_called_once()
+    connection.commit.assert_not_called()
+    connection.close.assert_called_once()
+
+
+def test_sql_infrastructure_errors_remain_database_errors():
+    connection = Mock()
+    failure = pyodbc.Error("08001", "SQL server unavailable")
+    connection.cursor.return_value.execute.side_effect = failure
+
+    with patch.object(database, "_sql_connection", return_value=connection):
+        with pytest.raises(pyodbc.Error):
+            database.execute_assignment_procedure(
+                "operations.usp_IssueAsset",
+                (7, 9, UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac"), None),
             )
 
     connection.rollback.assert_called_once()

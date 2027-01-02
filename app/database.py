@@ -1,3 +1,4 @@
+import re
 import struct
 from uuid import UUID
 
@@ -7,6 +8,10 @@ from azure.identity import ManagedIdentityCredential
 from .config import get_settings
 
 SQL_COPT_SS_ACCESS_TOKEN = 1256
+
+
+class AssignmentRuleError(RuntimeError):
+    """A SQL procedure rejected an operation because of a business rule."""
 
 
 def _sql_connection():
@@ -128,8 +133,15 @@ def execute_assignment_procedure(
         }
         connection.commit()
         return result
-    except Exception:
+    except Exception as exc:
         connection.rollback()
+        if isinstance(exc, pyodbc.Error):
+            message = " ".join(str(part) for part in exc.args)
+            match = re.search(r"\((510\d{2})\)", message)
+            if match:
+                raise AssignmentRuleError(
+                    f"Assignment procedure rejected the operation ({match.group(1)})"
+                ) from exc
         raise
     finally:
         connection.close()

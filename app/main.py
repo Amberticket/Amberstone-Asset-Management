@@ -7,7 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import get_settings
-from .database import check_database, execute_assignment_procedure, upsert_employees
+from .database import (
+    AssignmentRuleError,
+    check_database,
+    execute_assignment_procedure,
+    upsert_employees,
+)
 from .graph import fetch_member_users
 from .security import require_portal_admin
 
@@ -83,10 +88,15 @@ def issue_asset(
             "operations.usp_IssueAsset",
             (request.asset_id, request.employee_id, actor_id, request.reason),
         )
-    except Exception as exc:
+    except AssignmentRuleError as exc:
         raise HTTPException(
             status_code=409,
             detail="Asset could not be issued. Verify asset availability and employee eligibility.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Assignment service temporarily unavailable.",
         ) from exc
 
 
@@ -111,8 +121,13 @@ def close_assignment(
                 request.reason,
             ),
         )
-    except Exception as exc:
+    except AssignmentRuleError as exc:
         raise HTTPException(
             status_code=409,
             detail="Assignment could not be closed. Verify assignment state and destination status.",
+        ) from exc
+    except Exception as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="Assignment service temporarily unavailable.",
         ) from exc

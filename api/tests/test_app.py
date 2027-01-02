@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from app import main
 from app.main import app
+from app.database import AssignmentRuleError
 from app.security import require_portal_admin
 
 client = TestClient(app)
@@ -105,7 +106,7 @@ def test_close_endpoint_uses_token_actor_and_calls_close_procedure(monkeypatch):
     assert str(calls[0][1][3]) == ADMIN_OID
 
 
-def test_assignment_endpoints_reject_non_admin(monkeypatch):
+def test_assignment_endpoints_deny_non_admin(monkeypatch):
     def deny():
         raise HTTPException(status_code=403, detail="IT administrator access required")
     app.dependency_overrides[require_portal_admin] = deny
@@ -139,3 +140,25 @@ def test_assignment_endpoint_rejects_invalid_status():
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
     assert response.status_code == 422
+
+
+def test_assignment_rule_failure_returns_conflict(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "execute_assignment_procedure",
+        lambda *args: (_ for _ in ()).throw(AssignmentRuleError("not issuable")))
+    try:
+        response = client.post("/api/assignments/issue", json={"assetId": 5, "employeeId": 8})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 409
+
+
+def test_assignment_infrastructure_failure_returns_service_unavailable(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "execute_assignment_procedure",
+        lambda *args: (_ for _ in ()).throw(RuntimeError("SQL unavailable")))
+    try:
+        response = client.post("/api/assignments/issue", json={"assetId": 5, "employeeId": 8})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 503
