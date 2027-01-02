@@ -63,8 +63,6 @@ def upsert_employees(users: list[dict]) -> tuple[int, int, int]:
                 1 if user.get("accountEnabled") else 0,
                 object_id,
             )
-            # HOLDLOCK applies serializable semantics to this key lookup; UPDLOCK
-            # prevents concurrent syncs from both deciding the employee is absent.
             cursor.execute(
                 """UPDATE core.employees WITH (UPDLOCK, HOLDLOCK)
                    SET DisplayName=?, UserPrincipalName=?, WorkEmail=?,
@@ -98,6 +96,38 @@ def upsert_employees(users: list[dict]) -> tuple[int, int, int]:
 
         connection.commit()
         return inserted, updated, skipped_incomplete
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
+def execute_assignment_procedure(
+    procedure: str,
+    parameters: tuple,
+) -> dict:
+    allowed = {
+        "operations.usp_IssueAsset",
+        "operations.usp_CloseAssetAssignment",
+    }
+    if procedure not in allowed:
+        raise ValueError("Unsupported assignment procedure")
+
+    placeholders = ", ".join("?" for _ in parameters)
+    connection = _sql_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute(f"EXEC {procedure} {placeholders}", parameters)
+        row = cursor.fetchone()
+        if row is None:
+            raise RuntimeError("Assignment procedure returned no result")
+        result = {
+            column[0]: value
+            for column, value in zip(cursor.description, row)
+        }
+        connection.commit()
+        return result
     except Exception:
         connection.rollback()
         raise

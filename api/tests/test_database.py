@@ -1,5 +1,6 @@
 import os
 from unittest.mock import Mock, patch
+from uuid import UUID
 
 import pytest
 
@@ -11,82 +12,44 @@ os.environ.setdefault("SQL_DATABASE", "amberstoneassetsdb")
 from app import database
 
 
-@pytest.mark.parametrize(
-    ("rowcount", "expected_counts", "expected_execute_calls"),
-    [
-        (1, (0, 1, 0), 1),
-        (0, (1, 0, 0), 2),
-    ],
-)
-def test_employee_upsert_locks_key_lookup_and_commits(
-    rowcount, expected_counts, expected_execute_calls
-):
-    cursor = Mock()
-    cursor.rowcount = rowcount
+def test_assignment_procedure_executes_allowlisted_procedure_and_commits():
     connection = Mock()
-    connection.cursor.return_value = cursor
-
-    user = {
-        "id": "11111111-2222-3333-4444-555555555555",
-        "userPrincipalName": "employee@amberstoneproperties.in",
-        "displayName": "Test Employee",
-        "mail": "employee@amberstoneproperties.in",
-        "accountEnabled": True,
-    }
+    cursor = connection.cursor.return_value
+    cursor.description = [("AssignmentId",), ("AssetId",), ("AssignmentStatus",)]
+    cursor.fetchone.return_value = (42, 7, "OPEN")
 
     with patch.object(database, "_sql_connection", return_value=connection):
-        counts = database.upsert_employees([user])
+        result = database.execute_assignment_procedure(
+            "operations.usp_IssueAsset",
+            (7, 9, UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac"), "Issued"),
+        )
 
-    assert counts == expected_counts
-    first_sql = cursor.execute.call_args_list[0].args[0]
-    assert "UPDATE core.employees WITH (UPDLOCK, HOLDLOCK)" in first_sql
-    assert cursor.execute.call_count == expected_execute_calls
-    if rowcount == 0:
-        assert "INSERT INTO core.employees" in cursor.execute.call_args_list[1].args[0]
+    assert result == {"AssignmentId": 42, "AssetId": 7, "AssignmentStatus": "OPEN"}
+    sql, parameters = cursor.execute.call_args.args
+    assert sql == "EXEC operations.usp_IssueAsset ?, ?, ?, ?"
+    assert parameters[0:2] == (7, 9)
+    assert parameters[2] == UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac")
     connection.commit.assert_called_once()
     connection.rollback.assert_not_called()
     connection.close.assert_called_once()
 
 
-def test_employee_upsert_counts_incomplete_records_without_writing_them():
+def test_assignment_procedure_rolls_back_on_database_error():
     connection = Mock()
-    cursor = connection.cursor.return_value
-    users = [
-        {
-            "id": "11111111-2222-3333-4444-555555555555",
-            "userPrincipalName": "employee@amberstoneproperties.in",
-        },
-        {
-            "id": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
-            "displayName": "Missing UPN",
-        },
-    ]
+    connection.cursor.return_value.execute.side_effect = RuntimeError("SQL failure")
 
     with patch.object(database, "_sql_connection", return_value=connection):
-        counts = database.upsert_employees(users)
-
-    assert counts == (0, 0, 2)
-    cursor.execute.assert_not_called()
-    connection.commit.assert_called_once()
-    connection.close.assert_called_once()
-
-
-def test_employee_upsert_rolls_back_on_database_error():
-    cursor = Mock()
-    cursor.execute.side_effect = RuntimeError("database write failed")
-    connection = Mock()
-    connection.cursor.return_value = cursor
-    user = {
-        "id": "11111111-2222-3333-4444-555555555555",
-        "userPrincipalName": "employee@amberstoneproperties.in",
-        "displayName": "Test Employee",
-        "accountEnabled": True,
-    }
-
-    with patch.object(database, "_sql_connection", return_value=connection):
-        with pytest.raises(RuntimeError, match="database write failed"):
-            database.upsert_employees([user])
+        with pytest.raises(RuntimeError, match="SQL failure"):
+            database.execute_assignment_procedure(
+                "operations.usp_CloseAssetAssignment",
+                (42, "RETURN", "STOCK", UUID("8a6f17c5-331e-471f-bb27-9af443a5bcac"), None),
+            )
 
     connection.rollback.assert_called_once()
     connection.commit.assert_not_called()
     connection.close.assert_called_once()
+
+
+def test_assignment_procedure_rejects_unapproved_procedure_name():
+    with pytest.raises(ValueError, match="Unsupported assignment procedure"):
+        database.execute_assignment_procedure("operations.anything", ())

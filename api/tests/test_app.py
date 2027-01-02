@@ -13,6 +13,7 @@ from app.main import app
 from app.security import require_portal_admin
 
 client = TestClient(app)
+ADMIN_OID = "8a6f17c5-331e-471f-bb27-9af443a5bcac"
 
 
 def test_liveness_does_not_require_database():
@@ -22,13 +23,9 @@ def test_liveness_does_not_require_database():
 
 
 def test_directory_sync_returns_counts_for_authorized_admin(monkeypatch):
-    app.dependency_overrides[require_portal_admin] = lambda: {
-        "oid": "8a6f17c5-331e-471f-bb27-9af443a5bcac"
-    }
-    monkeypatch.setattr(
-        main, "fetch_member_users",
-        lambda: ([{"id": "employee-1"}, {"id": "employee-2"}], 3, 1),
-    )
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "fetch_member_users",
+        lambda: ([{"id": "employee-1"}, {"id": "employee-2"}], 3, 1))
     monkeypatch.setattr(main, "upsert_employees", lambda users: (1, 1, 0))
     try:
         response = client.post("/api/admin/directory/sync")
@@ -50,36 +47,95 @@ def test_directory_sync_returns_counts_for_authorized_admin(monkeypatch):
 def test_directory_sync_denies_non_admin(monkeypatch):
     def deny():
         raise HTTPException(status_code=403, detail="IT administrator access required")
-
     app.dependency_overrides[require_portal_admin] = deny
-    monkeypatch.setattr(
-        main, "fetch_member_users",
-        lambda: (_ for _ in ()).throw(AssertionError("Graph must not be called")),
-    )
+    monkeypatch.setattr(main, "fetch_member_users",
+        lambda: (_ for _ in ()).throw(AssertionError("Graph must not be called")))
     try:
         response = client.post("/api/admin/directory/sync")
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
-
     assert response.status_code == 403
 
 
 def test_directory_sync_reports_upstream_failure(monkeypatch):
-    app.dependency_overrides[require_portal_admin] = lambda: {
-        "oid": "8a6f17c5-331e-471f-bb27-9af443a5bcac"
-    }
-    monkeypatch.setattr(
-        main, "fetch_member_users",
-        lambda: (_ for _ in ()).throw(RuntimeError("Graph unavailable")),
-    )
-    monkeypatch.setattr(
-        main, "upsert_employees",
-        lambda users: (_ for _ in ()).throw(AssertionError("SQL must not run")),
-    )
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "fetch_member_users",
+        lambda: (_ for _ in ()).throw(RuntimeError("Graph unavailable")))
+    monkeypatch.setattr(main, "upsert_employees",
+        lambda users: (_ for _ in ()).throw(AssertionError("SQL must not run")))
     try:
         response = client.post("/api/admin/directory/sync")
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
-
     assert response.status_code == 502
     assert response.json() == {"detail": "Directory synchronisation failed"}
+
+
+def test_issue_endpoint_uses_token_actor_and_calls_issue_procedure(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    monkeypatch.setattr(main, "execute_assignment_procedure",
+        lambda procedure, parameters: calls.append((procedure, parameters)) or {"AssignmentId": 12})
+    try:
+        response = client.post("/api/assignments/issue",
+            json={"assetId": 5, "employeeId": 8, "reason": "New joiner"})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    assert response.json() == {"AssignmentId": 12}
+    assert calls[0][0] == "operations.usp_IssueAsset"
+    assert calls[0][1][0:2] == (5, 8)
+    assert str(calls[0][1][2]) == ADMIN_OID
+
+
+def test_close_endpoint_uses_token_actor_and_calls_close_procedure(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    monkeypatch.setattr(main, "execute_assignment_procedure",
+        lambda procedure, parameters: calls.append((procedure, parameters)) or {"AssignmentStatus": "CLOSED"})
+    try:
+        response = client.post("/api/assignments/23/close",
+            json={"closureAction": "SURRENDER", "newAssetStatusCode": "SCRAP", "reason": "Beyond repair"})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    assert response.json() == {"AssignmentStatus": "CLOSED"}
+    assert calls[0][0] == "operations.usp_CloseAssetAssignment"
+    assert calls[0][1][0:3] == (23, "SURRENDER", "SCRAP")
+    assert str(calls[0][1][3]) == ADMIN_OID
+
+
+def test_assignment_endpoints_reject_non_admin(monkeypatch):
+    def deny():
+        raise HTTPException(status_code=403, detail="IT administrator access required")
+    app.dependency_overrides[require_portal_admin] = deny
+    monkeypatch.setattr(main, "execute_assignment_procedure",
+        lambda *args: (_ for _ in ()).throw(AssertionError("SQL must not run")))
+    try:
+        issue = client.post("/api/assignments/issue", json={"assetId": 5, "employeeId": 8})
+        close = client.post("/api/assignments/23/close",
+            json={"closureAction": "RETURN", "newAssetStatusCode": "STOCK"})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert issue.status_code == 403
+    assert close.status_code == 403
+
+
+def test_issue_endpoint_rejects_caller_supplied_actor():
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    try:
+        response = client.post("/api/assignments/issue",
+            json={"assetId": 5, "employeeId": 8, "actorEntraObjectId": "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 422
+
+
+def test_assignment_endpoint_rejects_invalid_status():
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    try:
+        response = client.post("/api/assignments/23/close",
+            json={"closureAction": "RETURN", "newAssetStatusCode": "ACTIVE"})
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 422
