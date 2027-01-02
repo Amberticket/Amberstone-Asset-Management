@@ -10,7 +10,8 @@ from .config import get_settings
 from .database import (
     AssignmentRuleError,
     check_database,
-    execute_assignment_procedure,\n    execute_read_query,
+    execute_assignment_procedure,
+    execute_read_query,
     upsert_employees,
 )
 from .graph import fetch_member_users
