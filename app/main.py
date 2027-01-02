@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID
@@ -16,6 +17,8 @@ from .database import (
 )
 from .graph import fetch_member_users
 from .security import require_portal_admin
+
+logger = logging.getLogger(__name__)
 
 settings = get_settings()
 app = FastAPI(title="Amberstone Asset Management API", version="0.1.0",
@@ -61,6 +64,7 @@ def ready():
     try:
         check_database()
     except Exception as exc:
+        logger.exception("Database readiness check failed (exception_type=%s)", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Database unavailable") from exc
     return {"status": "ready", "database": True}
 
