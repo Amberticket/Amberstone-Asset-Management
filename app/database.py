@@ -145,3 +145,15 @@ def execute_assignment_procedure(
         raise
     finally:
         connection.close()
+
+
+def execute_read_query(sql: str, parameters: tuple = ()) -> list[dict]:
+    """Execute a fixed, application-authored read query and return mapped rows."""
+    connection = _sql_connection()
+    try:
+        cursor = connection.cursor()
+        cursor.execute(sql, parameters)
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+    finally:
+        connection.close()

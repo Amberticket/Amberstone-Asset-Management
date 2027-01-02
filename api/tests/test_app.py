@@ -162,3 +162,101 @@ def test_assignment_infrastructure_failure_returns_service_unavailable(monkeypat
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
     assert response.status_code == 503
+
+
+def test_read_endpoints_are_admin_only(monkeypatch):
+    def deny():
+        raise HTTPException(status_code=403, detail="IT administrator access required")
+    app.dependency_overrides[require_portal_admin] = deny
+    monkeypatch.setattr(main, "execute_read_query",
+        lambda *args: (_ for _ in ()).throw(AssertionError("SQL must not run")))
+    try:
+        responses = [
+            client.get("/api/employees"),
+            client.get("/api/assets"),
+            client.get("/api/assignments"),
+            client.get("/api/assignments/1/history"),
+        ]
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert [r.status_code for r in responses] == [403, 403, 403, 403]
+
+
+def test_employee_lookup_uses_bound_search_and_paging(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    monkeypatch.setattr(main, "execute_read_query",
+        lambda sql, params: calls.append((sql, params)) or [{"employeeId": 4}])
+    try:
+        response = client.get("/api/employees?search=Amber&enabled=true&limit=20&offset=10")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    assert response.json()["items"] == [{"employeeId": 4}]
+    sql, params = calls[0]
+    assert "DisplayName LIKE ?" in sql
+    assert params == ("%Amber%", "%Amber%", "%Amber%", 1, 10, 20)
+
+
+def test_asset_lookup_filters_and_excludes_archived_by_default(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    monkeypatch.setattr(main, "execute_read_query",
+        lambda sql, params: calls.append((sql, params)) or [])
+    try:
+        response = client.get("/api/assets?statusCode=FRESH_STOCK&categoryCode=LAP&limit=5")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    sql, params = calls[0]
+    assert "a.IsArchived = 0" in sql
+    assert params == ("FRESH_STOCK", "LAP", 0, 5)
+
+
+def test_assignment_history_list_filters_and_paginates(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    monkeypatch.setattr(main, "execute_read_query",
+        lambda sql, params: calls.append((sql, params)) or [{"assignmentId": 12}])
+    try:
+        response = client.get("/api/assignments?employeeId=8&status=CLOSED&limit=10&offset=20")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    assert response.json()["items"] == [{"assignmentId": 12}]
+    assert calls[0][1] == (8, "CLOSED", 20, 10)
+
+
+def test_assignment_history_detail_returns_events(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    calls = []
+    def read(sql, params):
+        calls.append((sql, params))
+        return [{"assignmentId": 12}] if len(calls) == 1 else [{"eventType": "ISSUE"}]
+    monkeypatch.setattr(main, "execute_read_query", read)
+    try:
+        response = client.get("/api/assignments/12/history")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 200
+    assert response.json() == {"assignment": {"assignmentId": 12}, "events": [{"eventType": "ISSUE"}]}
+    assert calls == [(calls[0][0], (12,)), (calls[1][0], (12,))]
+
+
+def test_assignment_history_detail_returns_not_found(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "execute_read_query", lambda *args: [])
+    try:
+        response = client.get("/api/assignments/999/history")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 404
+
+
+def test_read_endpoint_rejects_invalid_filters():
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    try:
+        response = client.get("/api/assets?statusCode=UNKNOWN")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 422

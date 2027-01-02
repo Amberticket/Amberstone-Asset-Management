@@ -89,3 +89,16 @@ def test_sql_infrastructure_errors_remain_database_errors():
 def test_assignment_procedure_rejects_unapproved_procedure_name():
     with pytest.raises(ValueError, match="Unsupported assignment procedure"):
         database.execute_assignment_procedure("operations.anything", ())
+
+
+def test_read_query_maps_rows_and_closes_connection():
+    connection = Mock()
+    cursor = connection.cursor.return_value
+    cursor.description = [("EmployeeId",), ("DisplayName",)]
+    cursor.fetchall.return_value = [(4, "Test User")]
+    with patch.object(database, "_sql_connection", return_value=connection):
+        result = database.execute_read_query("SELECT EmployeeId, DisplayName FROM core.employees", ())
+    assert result == [{"EmployeeId": 4, "DisplayName": "Test User"}]
+    connection.commit.assert_not_called()
+    connection.rollback.assert_not_called()
+    connection.close.assert_called_once()
