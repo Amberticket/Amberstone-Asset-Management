@@ -147,7 +147,7 @@ def test_employee_upsert_updates_inserts_and_skips_incomplete_rows():
     update_sql, update_values = cursor.execute.call_args_list[0].args
     assert "LastSyncedAtUtc=SYSUTCDATETIME()" in update_sql
     assert update_values[0:2] == ("Existing Employee", "existing@amberstoneproperties.in")
-    insert_sql, insert_values = cursor.execute.call_args_list[1].args
+    insert_sql, insert_values = cursor.execute.call_args_list[2].args
     assert insert_sql.lstrip().startswith("INSERT INTO core.employees")
     assert insert_values[0] == UUID("00000000-0000-0000-0000-000000000002")
     assert insert_values[1:3] == ("New Employee", "new@amberstoneproperties.in")
