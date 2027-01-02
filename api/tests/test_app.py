@@ -69,7 +69,7 @@ def test_directory_sync_reports_upstream_failure(monkeypatch):
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
     assert response.status_code == 502
-    assert response.json() == {"detail": "Directory synchronisation failed"}
+    assert response.json() == {"detail": "Microsoft 365 directory unavailable"}
 
 
 def test_issue_endpoint_uses_token_actor_and_calls_issue_procedure(monkeypatch):
