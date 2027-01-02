@@ -1,26 +1,44 @@
 import struct
 from uuid import UUID
+
 import pyodbc
 from azure.identity import ManagedIdentityCredential
+
 from .config import get_settings
 
 SQL_COPT_SS_ACCESS_TOKEN = 1256
 
+
 def _sql_connection():
     settings = get_settings()
     credential = ManagedIdentityCredential()
-    try: token = credential.get_token("https://database.windows.net/.default").token
-    finally: credential.close()
+    try:
+        token = credential.get_token("https://database.windows.net/.default").token
+    finally:
+        credential.close()
+
     token_bytes = token.encode("utf-16-le")
     token_struct = struct.pack("=i", len(token_bytes)) + token_bytes
-    connection_string = (f"Driver={{{settings.sql_driver}}};Server=tcp:{settings.sql_server},1433;"
-        f"Database={settings.sql_database};Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30;")
-    return pyodbc.connect(connection_string, attrs_before={SQL_COPT_SS_ACCESS_TOKEN: token_struct}, autocommit=False)
+    connection_string = (
+        f"Driver={{{settings.sql_driver}}};"
+        f"Server=tcp:{settings.sql_server},1433;"
+        f"Database={settings.sql_database};"
+        "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=30;"
+    )
+    return pyodbc.connect(
+        connection_string,
+        attrs_before={SQL_COPT_SS_ACCESS_TOKEN: token_struct},
+        autocommit=False,
+    )
+
 
 def check_database() -> None:
     connection = _sql_connection()
-    try: connection.cursor().execute("SELECT 1").fetchone()
-    finally: connection.close()
+    try:
+        connection.cursor().execute("SELECT 1").fetchone()
+    finally:
+        connection.close()
+
 
 def upsert_employees(users: list[dict]) -> tuple[int, int]:
     inserted = updated = 0
@@ -29,22 +47,54 @@ def upsert_employees(users: list[dict]) -> tuple[int, int]:
         cursor = connection.cursor()
         for user in users:
             object_id = UUID(user["id"])
-            upn, display_name = user.get("userPrincipalName"), user.get("displayName")
-            if not upn or not display_name: continue
-            values = (display_name, upn, user.get("mail"), user.get("department"),
-                user.get("jobTitle"), user.get("officeLocation"), 1 if user.get("accountEnabled") else 0, object_id)
-            cursor.execute("""UPDATE core.employees SET DisplayName=?, UserPrincipalName=?, WorkEmail=?,
-                Department=?, JobTitle=?, OfficeLocation=?, IsEnabled=?, LastSyncedAtUtc=SYSUTCDATETIME(),
-                UpdatedAtUtc=SYSUTCDATETIME() WHERE EntraObjectId=?""", values)
+            upn = user.get("userPrincipalName")
+            display_name = user.get("displayName")
+            if not upn or not display_name:
+                continue
+
+            values = (
+                display_name,
+                upn,
+                user.get("mail"),
+                user.get("department"),
+                user.get("jobTitle"),
+                user.get("officeLocation"),
+                1 if user.get("accountEnabled") else 0,
+                object_id,
+            )
+            # HOLDLOCK applies serializable semantics to this key lookup; UPDLOCK
+            # prevents concurrent syncs from both deciding the employee is absent.
+            cursor.execute(
+                """UPDATE core.employees WITH (UPDLOCK, HOLDLOCK)
+                   SET DisplayName=?, UserPrincipalName=?, WorkEmail=?,
+                       Department=?, JobTitle=?, OfficeLocation=?, IsEnabled=?,
+                       LastSyncedAtUtc=SYSUTCDATETIME(),
+                       UpdatedAtUtc=SYSUTCDATETIME()
+                   WHERE EntraObjectId=?""",
+                values,
+            )
             if cursor.rowcount:
                 updated += 1
             else:
-                cursor.execute("""INSERT INTO core.employees (EntraObjectId, DisplayName, UserPrincipalName,
-                    WorkEmail, Department, JobTitle, OfficeLocation, IsEnabled, LastSyncedAtUtc, CreatedAtUtc)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME())""",
-                    (object_id, display_name, upn, user.get("mail"), user.get("department"),
-                     user.get("jobTitle"), user.get("officeLocation"), 1 if user.get("accountEnabled") else 0))
+                cursor.execute(
+                    """INSERT INTO core.employees
+                       (EntraObjectId, DisplayName, UserPrincipalName, WorkEmail,
+                        Department, JobTitle, OfficeLocation, IsEnabled,
+                        LastSyncedAtUtc, CreatedAtUtc)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, SYSUTCDATETIME(), SYSUTCDATETIME())""",
+                    (
+                        object_id,
+                        display_name,
+                        upn,
+                        user.get("mail"),
+                        user.get("department"),
+                        user.get("jobTitle"),
+                        user.get("officeLocation"),
+                        1 if user.get("accountEnabled") else 0,
+                    ),
+                )
                 inserted += 1
+
         connection.commit()
         return inserted, updated
     except Exception:

@@ -30,7 +30,9 @@ No secrets are required. System-assigned managed identity needs Graph applicatio
 The actor is derived from the validated token; the API accepts no caller-supplied actor ID.
 
 ## Database prerequisite
-Expects the approved `core.employees` table and unique indexes on `EntraObjectId` and `UserPrincipalName`. SQL grants are intentionally not included. Before enabling sync, grant only the exact required SELECT/INSERT/UPDATE permissions on `core.employees` to the API database principal.
+Expects the approved `core.employees` table and unique indexes on `EntraObjectId` and `UserPrincipalName`. SQL grants are intentionally not included. The current directory-sync endpoint requires only `INSERT` and `UPDATE` on `core.employees`; `SELECT` is not used by this endpoint. Add narrowly scoped `SELECT` only if a future employee-read endpoint requires it. Do not grant broad database roles.
+
+The upsert locks the Entra-object-ID key lookup for the transaction to reduce concurrent insert races. A live SQL concurrency test remains outstanding.
 
 ## Excluded
 No frontend files or visual changes, employee portal accounts/roles, asset or assignment endpoints, SQL migrations, SQL grants, Azure configuration changes, or deployment.
