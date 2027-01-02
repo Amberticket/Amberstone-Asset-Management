@@ -22,17 +22,18 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: requirements.txt
+          cache-dependency-path: api/requirements-dev.txt
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pytest==8.3.4 httpx==0.28.1
+          python -m pip install -r api/requirements-dev.txt
       - name: Run API tests
         env:
           ENTRA_TENANT_ID: "e3013cd3-9ae1-48db-b437-30ca88047a61"
           PORTAL_ADMIN_ENTRA_OBJECT_ID: "8a6f17c5-331e-471f-bb27-9af443a5bcac"
           SQL_SERVER: "unit-test.database.windows.net"
           SQL_DATABASE: "unit_test"
+          PYTHONPATH: api
         run: python -m pytest -q api/tests
       - name: Build API container
-        run: docker build -t amberstone-assets-api:test .
+        run: docker build -f api/Dockerfile -t amberstone-assets-api:test api

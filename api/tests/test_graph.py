@@ -51,7 +51,7 @@ def test_graph_rejects_pagination_url_outside_graph():
         try:
             graph.fetch_member_users()
         except RuntimeError as exc:
-            assert "unexpected pagination URL" in str(exc)
+            assert "unexpected microsoft graph pagination url" in str(exc).lower()
         else:
             raise AssertionError("Untrusted pagination URL was not rejected")
     session.close.assert_called_once()
