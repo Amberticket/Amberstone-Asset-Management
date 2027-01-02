@@ -260,3 +260,17 @@ def test_read_endpoint_rejects_invalid_filters():
     finally:
         app.dependency_overrides.pop(require_portal_admin, None)
     assert response.status_code == 422
+
+
+def test_directory_sync_reports_database_failure_as_service_unavailable(monkeypatch):
+    app.dependency_overrides[require_portal_admin] = lambda: {"oid": ADMIN_OID}
+    monkeypatch.setattr(main, "fetch_member_users",
+        lambda: ([{"id": "employee-1", "userType": "Member"}], 1, 0))
+    monkeypatch.setattr(main, "upsert_employees",
+        lambda users: (_ for _ in ()).throw(RuntimeError("SQL unavailable")))
+    try:
+        response = client.post("/api/admin/directory/sync")
+    finally:
+        app.dependency_overrides.pop(require_portal_admin, None)
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Employee directory database temporarily unavailable"}

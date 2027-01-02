@@ -69,9 +69,12 @@ def ready():
 def sync_directory(_admin: dict = Depends(require_portal_admin)):
     try:
         users, received, skipped_non_members = fetch_member_users()
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail="Microsoft 365 directory unavailable") from exc
+    try:
         inserted, updated, skipped_incomplete = upsert_employees(users)
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="Directory synchronisation failed") from exc
+        raise HTTPException(status_code=503, detail="Employee directory database temporarily unavailable") from exc
     return {"status": "completed", "received": received, "member_users": len(users),
         "skipped_non_members": skipped_non_members, "skipped_incomplete": skipped_incomplete,
         "inserted": inserted, "updated": updated,
